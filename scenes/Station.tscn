@@ -1,0 +1,93 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/Station.gd" id="1_script"]
+[ext_resource type="Material" path="res://assets/materials/mat_highlight.tres" id="2_highlight"]
+[ext_resource type="AudioStream" path="res://assets/audio/sizzle.wav" id="3_sizzle"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_station"]
+size = Vector3(1, 0.9, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_highlight"]
+size = Vector3(1.04, 0.12, 1.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bar_bg"]
+shading_mode = 0
+albedo_color = Color(0.08, 0.08, 0.09, 0.92)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bar_bg"]
+material = SubResource("StandardMaterial3D_bar_bg")
+size = Vector3(0.82, 0.14, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bar_fill"]
+size = Vector3(0.76, 0.09, 0.04)
+
+[sub_resource type="SphereMesh" id="SphereMesh_smoke"]
+radius = 0.085
+height = 0.17
+radial_segments = 8
+rings = 4
+
+[node name="Station" type="StaticBody3D"]
+collision_layer = 3
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_station")
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="HighlightMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 0)
+visible = false
+mesh = SubResource("BoxMesh_highlight")
+surface_material_override/0 = ExtResource("2_highlight")
+
+[node name="PlacePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.905, 0)
+
+[node name="StationLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, 0)
+billboard = 1
+text = "ESTACIÓN"
+font_size = 32
+outline_size = 10
+
+[node name="ProgressRoot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.813878, 0.581036, 0, -0.581036, 0.813878, 0, 1.58, 0)
+visible = false
+
+[node name="BarBg" type="MeshInstance3D" parent="ProgressRoot"]
+mesh = SubResource("BoxMesh_bar_bg")
+
+[node name="BarFill" type="MeshInstance3D" parent="ProgressRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.015)
+mesh = SubResource("BoxMesh_bar_fill")
+
+[node name="StatusLabel" type="Label3D" parent="ProgressRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+billboard = 1
+text = "Cocinando..."
+font_size = 30
+outline_size = 10
+
+[node name="SmokeParticles" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
+emitting = false
+amount = 14
+lifetime = 0.85
+mesh = SubResource("SphereMesh_smoke")
+direction = Vector3(0, 1, 0)
+spread = 22.0
+gravity = Vector3(0, 0.5, 0)
+initial_velocity_min = 0.45
+initial_velocity_max = 0.9
+scale_amount_min = 0.45
+scale_amount_max = 1.15
+
+[node name="SizzlePlayer" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+stream = ExtResource("3_sizzle")
+volume_db = -6.0
+max_distance = 16.0

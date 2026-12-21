@@ -1,0 +1,24 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/FoodItem.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/models/plate.glb" id="2_plate"]
+[ext_resource type="PackedScene" path="res://assets/models/bun_bottom.glb" id="3_bun_bottom"]
+[ext_resource type="PackedScene" path="res://assets/models/meat_patty.glb" id="4_meat"]
+[ext_resource type="PackedScene" path="res://assets/models/burger_garnish.glb" id="5_garnish"]
+[ext_resource type="PackedScene" path="res://assets/models/bun_top.glb" id="6_bun_top"]
+
+[node name="FoodItem" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="PlateModel" parent="Visuals" instance=ExtResource("2_plate")]
+
+[node name="BunBottomModel" parent="Visuals" instance=ExtResource("3_bun_bottom")]
+
+[node name="MeatModel" parent="Visuals" instance=ExtResource("4_meat")]
+
+[node name="GarnishModel" parent="Visuals" instance=ExtResource("5_garnish")]
+visible = false
+
+[node name="BunTopModel" parent="Visuals" instance=ExtResource("6_bun_top")]

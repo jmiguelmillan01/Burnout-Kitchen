@@ -1,0 +1,437 @@
+class_name Station
+extends StaticBody3D
+## Estación interactiva de cocina: mesón, dispensadores, plancha, entrega y basurero (con modelos 3D .glb).
+
+enum StationType {
+	COUNTER,
+	DISPENSER_BUN,
+	DISPENSER_MEAT,
+	DISPENSER_PLATE,
+	GRILL,
+	DELIVERY,
+	TRASH,
+}
+
+const FOOD_ITEM_SCENE: PackedScene = preload("res://scenes/FoodItem.tscn")
+const STATION_MODELS: Dictionary = {
+	StationType.COUNTER: preload("res://assets/models/counter_base.glb"),
+	StationType.DISPENSER_BUN: preload("res://assets/models/dispenser_bun.glb"),
+	StationType.DISPENSER_MEAT: preload("res://assets/models/dispenser_meat.glb"),
+	StationType.DISPENSER_PLATE: preload("res://assets/models/dispenser_plate.glb"),
+	StationType.GRILL: preload("res://assets/models/grill_station.glb"),
+	StationType.DELIVERY: preload("res://assets/models/delivery_window.glb"),
+	StationType.TRASH: preload("res://assets/models/trash_bin.glb"),
+}
+
+const COOK_TIME: float = 4.0
+const BURN_TIME: float = 8.0
+
+@export var station_type: StationType = StationType.COUNTER
+
+var current_item: FoodItem = null
+var _alert_beep_timer: float = 0.0
+var _blink_accum: float = 0.0
+var _is_highlighted: bool = false
+var _highlight_material: StandardMaterial3D = null
+var _bar_fill_material: StandardMaterial3D = null
+var _smoke_material: StandardMaterial3D = null
+
+@onready var visuals: Node3D = $Visuals
+@onready var highlight_mesh: MeshInstance3D = $HighlightMesh
+@onready var place_point: Marker3D = $PlacePoint
+@onready var station_label: Label3D = $StationLabel
+@onready var progress_root: Node3D = $ProgressRoot
+@onready var progress_fill: MeshInstance3D = $ProgressRoot/BarFill
+@onready var status_label: Label3D = $ProgressRoot/StatusLabel
+@onready var smoke_particles: CPUParticles3D = $SmokeParticles
+@onready var sizzle_player: AudioStreamPlayer3D = $SizzlePlayer
+
+
+func _ready() -> void:
+	_setup_station_appearance()
+	_setup_progress_bar()
+	highlight_mesh.visible = false
+	progress_root.visible = false
+	smoke_particles.emitting = false
+
+
+func _process(delta: float) -> void:
+	if station_type != StationType.GRILL:
+		return
+	if not GameManager.is_shift_active:
+		if sizzle_player.playing:
+			sizzle_player.stop()
+		return
+	if current_item == null or current_item.item_type != FoodItem.ItemType.MEAT:
+		_stop_grill_feedback()
+		return
+
+	_process_grill_cooking(delta)
+
+
+func set_highlighted(enabled: bool) -> void:
+	_is_highlighted = enabled
+	highlight_mesh.visible = enabled
+	if enabled and _highlight_material != null:
+		_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+		_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
+
+
+func interact(player: Player) -> void:
+	# Alternativa inteligente para teclado (E / Espacio)
+	if not interact_pickup(player):
+		interact_place(player)
+
+
+func interact_pickup(player: Player) -> bool:
+	## Clic izquierdo: coger / recoger ingredientes, platos o comida de estaciones.
+	match station_type:
+		StationType.DISPENSER_BUN:
+			return _handle_dispenser(player, FoodItem.ItemType.BUN)
+		StationType.DISPENSER_MEAT:
+			return _handle_dispenser(player, FoodItem.ItemType.MEAT)
+		StationType.DISPENSER_PLATE:
+			return _handle_dispenser(player, FoodItem.ItemType.PLATE)
+		StationType.COUNTER:
+			return _handle_counter_pickup(player)
+		StationType.GRILL:
+			return _handle_grill_pickup(player)
+	return false
+
+
+func interact_place(player: Player) -> bool:
+	## Clic derecho: dejar / colocar en mesón o plancha, entregar pedido o tirar a la basura.
+	match station_type:
+		StationType.COUNTER:
+			return _handle_counter_place(player)
+		StationType.GRILL:
+			return _handle_grill_place(player)
+		StationType.DELIVERY:
+			return _handle_delivery(player)
+		StationType.TRASH:
+			return _handle_trash(player)
+	return false
+
+
+func place_item(item: FoodItem) -> void:
+	if item == null:
+		return
+	current_item = item
+	if item.get_parent() != place_point:
+		if item.get_parent() != null:
+			item.get_parent().remove_child(item)
+		place_point.add_child(item)
+	item.position = Vector3.ZERO
+	item.rotation = Vector3.ZERO
+	item.play_pop_tween()
+
+
+func take_item() -> FoodItem:
+	var item: FoodItem = current_item
+	current_item = null
+	if item != null and item.get_parent() == place_point:
+		place_point.remove_child(item)
+	if station_type == StationType.GRILL:
+		_stop_grill_feedback()
+	return item
+
+
+func _handle_dispenser(player: Player, dispense_type: FoodItem.ItemType) -> bool:
+	if player.held_item == null:
+		var item: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
+		item.setup(dispense_type, FoodItem.CookState.RAW)
+		player.pick_up_item(item)
+		GameManager.play_sfx("pickup")
+		_play_station_bounce()
+		return true
+	elif dispense_type == FoodItem.ItemType.BUN and player.held_item.item_type == FoodItem.ItemType.PLATE and not player.held_item.has_bun:
+		var temp_bun: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
+		temp_bun.setup(FoodItem.ItemType.BUN, FoodItem.CookState.RAW)
+		if player.held_item.add_ingredient(temp_bun):
+			player.notify_held_item_updated()
+			if player.held_item.item_type == FoodItem.ItemType.BURGER:
+				GameManager.play_sfx("cooked")
+			else:
+				GameManager.play_sfx("pickup")
+			_play_station_bounce()
+			temp_bun.queue_free()
+			return true
+		temp_bun.queue_free()
+	return false
+
+
+func _handle_counter_pickup(player: Player) -> bool:
+	if current_item == null:
+		return false
+
+	if player.held_item == null:
+		player.pick_up_item(take_item())
+		GameManager.play_sfx("pickup")
+		return true
+
+	# Si el jugador lleva un plato, puede recoger un ingrediente del mesón directamente al plato
+	if player.held_item.can_accept_ingredient(current_item):
+		var on_counter: FoodItem = take_item()
+		if player.held_item.add_ingredient(on_counter):
+			on_counter.queue_free()
+			player.notify_held_item_updated()
+			if player.held_item.item_type == FoodItem.ItemType.BURGER:
+				GameManager.play_sfx("cooked")
+			else:
+				GameManager.play_sfx("pickup")
+			return true
+	return false
+
+
+func _handle_counter_place(player: Player) -> bool:
+	if player.held_item == null:
+		return false
+
+	if current_item == null:
+		place_item(player.release_item())
+		GameManager.play_sfx("pickup")
+		return true
+
+	# Si hay un plato en el mesón, dejar el ingrediente del jugador sobre el plato
+	if current_item.can_accept_ingredient(player.held_item):
+		var held: FoodItem = player.release_item()
+		if current_item.add_ingredient(held):
+			held.queue_free()
+			if current_item.item_type == FoodItem.ItemType.BURGER:
+				GameManager.play_sfx("cooked")
+			else:
+				GameManager.play_sfx("pickup")
+			return true
+	return false
+
+
+func _handle_grill_pickup(player: Player) -> bool:
+	if current_item == null:
+		return false
+
+	if player.held_item == null:
+		player.pick_up_item(take_item())
+		GameManager.play_sfx("pickup")
+		return true
+
+	if player.held_item.can_accept_ingredient(current_item):
+		var cooked_meat: FoodItem = take_item()
+		if player.held_item.add_ingredient(cooked_meat):
+			cooked_meat.queue_free()
+			player.notify_held_item_updated()
+			if player.held_item.item_type == FoodItem.ItemType.BURGER:
+				GameManager.play_sfx("cooked")
+			else:
+				GameManager.play_sfx("pickup")
+			return true
+	return false
+
+
+func _handle_grill_place(player: Player) -> bool:
+	if current_item != null or player.held_item == null:
+		return false
+
+	if player.held_item.item_type == FoodItem.ItemType.MEAT and player.held_item.cook_state == FoodItem.CookState.RAW:
+		place_item(player.release_item())
+		_alert_beep_timer = 0.0
+		_blink_accum = 0.0
+		GameManager.play_sfx("pickup")
+		_start_grill_feedback()
+		return true
+	return false
+
+
+func _handle_delivery(player: Player) -> bool:
+	if player.held_item == null:
+		return false
+
+	var delivered: FoodItem = player.release_item()
+	if delivered.item_type == FoodItem.ItemType.BURGER:
+		var matched: bool = GameManager.try_deliver(delivered.get_recipe_id())
+		_flash_feedback(Color(0.24, 0.92, 0.36, 0.65) if matched else Color(0.95, 0.22, 0.22, 0.65))
+	elif delivered.is_burnt():
+		GameManager.penalize_wrong_delivery("¡Entregaste comida quemada!")
+		_flash_feedback(Color(0.95, 0.22, 0.22, 0.65))
+	else:
+		GameManager.penalize_wrong_delivery("¡Plato incompleto!")
+		_flash_feedback(Color(0.95, 0.22, 0.22, 0.65))
+
+	delivered.queue_free()
+	_play_station_bounce()
+	return true
+
+
+func _handle_trash(player: Player) -> bool:
+	if player.held_item == null:
+		return false
+	var discarded: FoodItem = player.release_item()
+	discarded.queue_free()
+	GameManager.play_sfx("trash")
+	_play_station_bounce()
+	return true
+
+
+func _start_grill_feedback() -> void:
+	progress_root.visible = true
+	smoke_particles.emitting = true
+	if not sizzle_player.playing:
+		sizzle_player.play()
+
+
+func _stop_grill_feedback() -> void:
+	progress_root.visible = false
+	smoke_particles.emitting = false
+	if sizzle_player.playing:
+		sizzle_player.stop()
+
+
+func _process_grill_cooking(delta: float) -> void:
+	if not progress_root.visible:
+		_start_grill_feedback()
+	if not sizzle_player.playing:
+		sizzle_player.play()
+
+	if current_item.cook_state == FoodItem.CookState.BURNT:
+		_update_bar(1.0, Color(0.15, 0.12, 0.12, 1.0), "QUEMADA")
+		status_label.modulate = Color(1.0, 0.25, 0.25, 1.0)
+		if _smoke_material != null:
+			_smoke_material.albedo_color = Color(0.1, 0.1, 0.1, 0.8)
+		return
+
+	current_item.cook_progress += delta
+	var progress: float = current_item.cook_progress
+
+	if progress < COOK_TIME:
+		var ratio: float = clampf(progress / COOK_TIME, 0.0, 1.0)
+		var bar_color: Color = Color(0.25, 0.85, 0.35, 1.0).lerp(Color(0.95, 0.78, 0.2, 1.0), ratio)
+		_update_bar(ratio, bar_color, "Cocinando...")
+		status_label.modulate = Color(1.0, 0.96, 0.82, 1.0)
+		if _smoke_material != null:
+			_smoke_material.albedo_color = Color(0.92, 0.92, 0.92, 0.45)
+
+	elif progress < BURN_TIME:
+		if current_item.cook_state == FoodItem.CookState.RAW:
+			current_item.set_cook_state(FoodItem.CookState.COOKED)
+			current_item.play_pop_tween()
+			GameManager.play_sfx("cooked")
+
+		var burn_ratio: float = clampf((progress - COOK_TIME) / (BURN_TIME - COOK_TIME), 0.0, 1.0)
+		_blink_accum += delta * (7.0 + burn_ratio * 10.0)
+		var flash_on: bool = sin(_blink_accum) > 0.0
+		var warn_color: Color = Color(1.0, 0.22, 0.15, 1.0) if flash_on else Color(1.0, 0.72, 0.15, 1.0)
+		_update_bar(1.0 - burn_ratio, warn_color, "¡LISTA!" if burn_ratio < 0.45 else "¡SE QUEMA!")
+		status_label.modulate = warn_color
+
+		if _smoke_material != null:
+			_smoke_material.albedo_color = Color(0.45, 0.38, 0.35, 0.65)
+
+		_alert_beep_timer -= delta
+		if _alert_beep_timer <= 0.0:
+			GameManager.play_sfx("alert")
+			_alert_beep_timer = 0.95 if burn_ratio < 0.6 else 0.5
+
+	else:
+		if current_item.cook_state != FoodItem.CookState.BURNT:
+			current_item.set_cook_state(FoodItem.CookState.BURNT)
+			current_item.play_pop_tween()
+			GameManager.notify_food_burnt(global_position)
+			_flash_feedback(Color(0.92, 0.18, 0.12, 0.65))
+		_update_bar(1.0, Color(0.15, 0.12, 0.12, 1.0), "QUEMADA")
+
+
+func _update_bar(fill_ratio: float, color: Color, text: String) -> void:
+	var clamped: float = clampf(fill_ratio, 0.02, 1.0)
+	var full_width: float = 0.76
+	progress_fill.scale.x = clamped
+	progress_fill.position.x = -full_width * 0.5 * (1.0 - clamped)
+	if _bar_fill_material != null:
+		_bar_fill_material.albedo_color = color
+		_bar_fill_material.emission = color
+	status_label.text = text
+
+
+func _setup_progress_bar() -> void:
+	_bar_fill_material = StandardMaterial3D.new()
+	_bar_fill_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_bar_fill_material.albedo_color = Color(0.25, 0.85, 0.35, 1.0)
+	_bar_fill_material.emission_enabled = true
+	_bar_fill_material.emission = Color(0.25, 0.85, 0.35, 1.0)
+	progress_fill.material_override = _bar_fill_material
+
+	_smoke_material = StandardMaterial3D.new()
+	_smoke_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_smoke_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_smoke_material.albedo_color = Color(0.92, 0.92, 0.92, 0.45)
+	if smoke_particles.mesh != null:
+		var mesh_copy: Mesh = smoke_particles.mesh.duplicate() as Mesh
+		mesh_copy.surface_set_material(0, _smoke_material)
+		smoke_particles.mesh = mesh_copy
+
+
+func _setup_station_appearance() -> void:
+	for child: Node in visuals.get_children():
+		child.queue_free()
+
+	if STATION_MODELS.has(station_type):
+		var model_scene: PackedScene = STATION_MODELS[station_type] as PackedScene
+		var model_inst: Node = model_scene.instantiate()
+		visuals.add_child(model_inst)
+
+	_highlight_material = StandardMaterial3D.new()
+	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+	_highlight_material.emission_enabled = true
+	_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
+	_highlight_material.emission_energy_multiplier = 1.6
+	highlight_mesh.material_override = _highlight_material
+
+	station_label.visible = true
+	station_label.position.y = 1.28
+	place_point.position.y = 0.905
+
+	match station_type:
+		StationType.COUNTER:
+			station_label.visible = false
+		StationType.DISPENSER_BUN:
+			station_label.text = "PAN"
+		StationType.DISPENSER_MEAT:
+			station_label.text = "CARNE"
+		StationType.DISPENSER_PLATE:
+			station_label.text = "PLATOS"
+		StationType.GRILL:
+			station_label.text = "PLANCHA"
+			station_label.position.y = 1.32
+			place_point.position.y = 0.92
+		StationType.DELIVERY:
+			station_label.text = "ENTREGA"
+			station_label.position.y = 2.02
+		StationType.TRASH:
+			station_label.text = "BASURA"
+			station_label.position.y = 1.24
+			highlight_mesh.scale = Vector3(0.8, 1.0, 0.8)
+
+
+func _flash_feedback(flash_color: Color) -> void:
+	if _highlight_material == null:
+		return
+	highlight_mesh.visible = true
+	_highlight_material.albedo_color = flash_color
+	_highlight_material.emission = Color(flash_color.r, flash_color.g, flash_color.b, 1.0)
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.32)
+	tw.tween_callback(func() -> void:
+		if _is_highlighted:
+			_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+			_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
+			highlight_mesh.visible = true
+		else:
+			highlight_mesh.visible = false
+	)
+
+
+func _play_station_bounce() -> void:
+	visuals.scale = Vector3(1.06, 0.94, 1.06)
+	var tw: Tween = create_tween()
+	tw.set_trans(Tween.TRANS_BACK)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(visuals, "scale", Vector3.ONE, 0.18)

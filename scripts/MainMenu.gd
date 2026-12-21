@@ -1,0 +1,168 @@
+extends Node3D
+## Menú Principal de Burnout Kitchen: escena 3D viva de fondo + menú principal, Cómo Jugar y Opciones.
+
+const SFX_CLICK: AudioStream = preload("res://assets/audio/pickup.wav")
+const SFX_BELL: AudioStream = preload("res://assets/audio/bell.wav")
+
+var _time: float = 0.0
+var _cam_base_pos: Vector3 = Vector3.ZERO
+
+@onready var camera: Camera3D = $Camera3D
+@onready var chef_showcase: Node3D = $Diorama/ChefShowcase
+@onready var hero_burger: FoodItem = $Diorama/HeroBurger
+@onready var title_box: Control = $MenuCanvas/Root/LeftColumn/TitleBox
+@onready var play_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/PlayButton
+@onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/HowToPlayButton
+@onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/OptionsButton
+@onready var quit_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuitButton
+@onready var mute_button: Button = $MenuCanvas/Root/MuteButton
+
+@onready var how_to_overlay: ColorRect = $MenuCanvas/Root/HowToPlayOverlay
+@onready var how_to_close_btn: Button = $MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox/CloseHowToButton
+
+@onready var options_overlay: ColorRect = $MenuCanvas/Root/OptionsOverlay
+@onready var volume_slider: HSlider = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/VolumeRow/VolumeSlider
+@onready var volume_value_label: Label = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/VolumeRow/VolumeValueLabel
+@onready var mute_check: CheckButton = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/MuteCheck
+@onready var fullscreen_check: CheckButton = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/FullscreenCheck
+@onready var test_sound_btn: Button = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/TestSoundButton
+@onready var options_close_btn: Button = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/CloseOptionsButton
+
+@onready var sfx_player: AudioStreamPlayer = $SfxPlayer
+
+
+func _ready() -> void:
+	get_tree().paused = false
+	_cam_base_pos = camera.position
+
+	# Configurar la hamburguesa heroica del escaparate
+	hero_burger.setup(FoodItem.ItemType.BURGER, FoodItem.CookState.COOKED)
+
+	how_to_overlay.visible = false
+	options_overlay.visible = false
+
+	# Sincronizar controles de audio y pantalla
+	volume_slider.value = GameManager.master_volume * 100.0
+	volume_value_label.text = "%d%%" % int(round(GameManager.master_volume * 100.0))
+	mute_check.button_pressed = GameManager.is_muted
+	fullscreen_check.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_update_mute_button_text()
+
+	# Conectar botones principales
+	play_button.pressed.connect(_on_play_pressed)
+	how_to_button.pressed.connect(_on_how_to_pressed)
+	options_button.pressed.connect(_on_options_pressed)
+	quit_button.pressed.connect(_on_quit_pressed)
+	mute_button.pressed.connect(_on_quick_mute_pressed)
+
+	# Conectar modales
+	how_to_close_btn.pressed.connect(_on_close_modals)
+	options_close_btn.pressed.connect(_on_close_modals)
+	volume_slider.value_changed.connect(_on_volume_changed)
+	mute_check.toggled.connect(_on_mute_toggled)
+	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
+	test_sound_btn.pressed.connect(_on_test_sound_pressed)
+
+	# Animación sutil al pasar el ratón por los botones
+	for btn: Button in [play_button, how_to_button, options_button, quit_button]:
+		btn.mouse_entered.connect(_play_click)
+
+	play_button.grab_focus()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	# Respiración suave de cámara sobre el diorama 3D
+	camera.position.x = _cam_base_pos.x + sin(_time * 0.45) * 0.14
+	camera.position.y = _cam_base_pos.y + cos(_time * 0.6) * 0.06
+	# El chef se balancea alegremente y la hamburguesa gira lentamente
+	chef_showcase.position.y = absf(sin(_time * 3.0)) * 0.035
+	hero_burger.rotation.y += delta * 0.75
+	# Ligero pulso en el título
+	title_box.position.y = sin(_time * 2.2) * 3.5
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if how_to_overlay.visible or options_overlay.visible:
+			_on_close_modals()
+			get_viewport().set_input_as_handled()
+
+
+func _on_play_pressed() -> void:
+	_play_bell()
+	GameManager.start_game_scene()
+
+
+func _on_how_to_pressed() -> void:
+	_play_click()
+	options_overlay.visible = false
+	how_to_overlay.visible = true
+	how_to_close_btn.grab_focus()
+
+
+func _on_options_pressed() -> void:
+	_play_click()
+	how_to_overlay.visible = false
+	options_overlay.visible = true
+	options_close_btn.grab_focus()
+
+
+func _on_quit_pressed() -> void:
+	_play_click()
+	get_tree().quit()
+
+
+func _on_close_modals() -> void:
+	_play_click()
+	how_to_overlay.visible = false
+	options_overlay.visible = false
+	play_button.grab_focus()
+
+
+func _on_quick_mute_pressed() -> void:
+	GameManager.set_muted(not GameManager.is_muted)
+	mute_check.set_pressed_no_signal(GameManager.is_muted)
+	_update_mute_button_text()
+	if not GameManager.is_muted:
+		_play_click()
+
+
+func _on_volume_changed(val: float) -> void:
+	GameManager.set_master_volume(val / 100.0)
+	volume_value_label.text = "%d%%" % int(round(val))
+	_update_mute_button_text()
+
+
+func _on_mute_toggled(toggled_on: bool) -> void:
+	GameManager.set_muted(toggled_on)
+	_update_mute_button_text()
+
+
+func _on_fullscreen_toggled(toggled_on: bool) -> void:
+	_play_click()
+	if toggled_on:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _on_test_sound_pressed() -> void:
+	_play_bell()
+
+
+func _update_mute_button_text() -> void:
+	var muted: bool = GameManager.is_muted or GameManager.master_volume <= 0.001
+	mute_button.text = "🔇 Silenciado" if muted else "🔊 Sonido ON"
+
+
+func _play_click() -> void:
+	sfx_player.stream = SFX_CLICK
+	sfx_player.pitch_scale = randf_range(0.96, 1.06)
+	sfx_player.play()
+
+
+func _play_bell() -> void:
+	sfx_player.stream = SFX_BELL
+	sfx_player.pitch_scale = 1.0
+	sfx_player.play()

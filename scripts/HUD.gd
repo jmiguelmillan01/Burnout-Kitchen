@@ -1,0 +1,364 @@
+class_name HUD
+extends CanvasLayer
+## Interfaz en partida: comandas con iconos 2D, reloj/puntaje, objeto en mano, Menú de Pausa y Fin de Turno.
+
+const ICONS: Dictionary = {
+	"plate": preload("res://assets/ui/icons/icon_plate.png"),
+	"bun": preload("res://assets/ui/icons/icon_bun.png"),
+	"meat_raw": preload("res://assets/ui/icons/icon_meat_raw.png"),
+	"meat_cooked": preload("res://assets/ui/icons/icon_meat_cooked.png"),
+	"meat_burnt": preload("res://assets/ui/icons/icon_meat_burnt.png"),
+	"burger": preload("res://assets/ui/icons/icon_burger.png"),
+	"flame": preload("res://assets/ui/icons/icon_flame.png"),
+	"bell": preload("res://assets/ui/icons/icon_bell.png"),
+	"timer": preload("res://assets/ui/icons/icon_timer.png"),
+}
+
+const SFX_CLICK: AudioStream = preload("res://assets/audio/pickup.wav")
+
+var _order_cards: Dictionary = {}
+var _toast_tween: Tween = null
+var _is_paused: bool = false
+
+@onready var orders_container: HBoxContainer = $RootControl/TopBar/OrdersContainer
+@onready var timer_label: Label = $RootControl/TopBar/RightStats/ClockBadge/ClockHBox/TimerLabel
+@onready var score_label: Label = $RootControl/TopBar/RightStats/ScoreBadge/ScoreHBox/ScoreLabel
+@onready var pause_hud_btn: Button = $RootControl/TopBar/RightStats/PauseHudButton
+@onready var toast_label: Label = $RootControl/ToastLabel
+@onready var held_item_icon: TextureRect = $RootControl/HeldItemBadge/HeldHBox/HeldIcon
+@onready var held_item_label: Label = $RootControl/HeldItemBadge/HeldHBox/HeldItemLabel
+
+# Menú de pausa
+@onready var pause_overlay: ColorRect = $RootControl/PauseOverlay
+@onready var resume_button: Button = $RootControl/PauseOverlay/Center/ClipboardOuter/ClipboardPaper/PauseVBox/ResumeButton
+@onready var restart_pause_button: Button = $RootControl/PauseOverlay/Center/ClipboardOuter/ClipboardPaper/PauseVBox/RestartButton
+@onready var pause_volume_slider: HSlider = $RootControl/PauseOverlay/Center/ClipboardOuter/ClipboardPaper/PauseVBox/VolumeBox/VolumeRow/VolumeSlider
+@onready var pause_volume_label: Label = $RootControl/PauseOverlay/Center/ClipboardOuter/ClipboardPaper/PauseVBox/VolumeBox/VolumeRow/VolumePercent
+@onready var main_menu_pause_button: Button = $RootControl/PauseOverlay/Center/ClipboardOuter/ClipboardPaper/PauseVBox/MainMenuButton
+
+# Pantalla de fin de turno
+@onready var end_shift_overlay: ColorRect = $RootControl/EndShiftOverlay
+@onready var stars_label: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/StarsLabel
+@onready var delivered_value: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ReceiptPaper/ReceiptVBox/RowDelivered/Value
+@onready var missed_value: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ReceiptPaper/ReceiptVBox/RowMissed/Value
+@onready var burnt_value: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ReceiptPaper/ReceiptVBox/RowBurnt/Value
+@onready var best_score_label: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ReceiptPaper/ReceiptVBox/BestScoreLabel
+@onready var final_score_label: Label = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/FinalScoreBox/FinalScoreLabel
+@onready var retry_button: Button = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ButtonsRow/RetryButton
+@onready var end_menu_button: Button = $RootControl/EndShiftOverlay/CenterContainer/EndBoard/EndVBox/ButtonsRow/MenuButton
+
+@onready var ui_sfx: AudioStreamPlayer = $UiSfxPlayer
+
+
+func _ready() -> void:
+	pause_overlay.visible = false
+	end_shift_overlay.visible = false
+	toast_label.modulate.a = 0.0
+	held_item_icon.visible = false
+
+	pause_volume_slider.value = GameManager.master_volume * 100.0
+	pause_volume_label.text = "%d%%" % int(round(GameManager.master_volume * 100.0))
+
+	GameManager.score_changed.connect(_on_score_changed)
+	GameManager.time_changed.connect(_on_time_changed)
+	GameManager.orders_updated.connect(_on_orders_updated)
+	GameManager.order_completed.connect(_on_order_completed)
+	GameManager.order_expired.connect(_on_order_expired)
+	GameManager.delivery_failed.connect(_on_delivery_failed)
+	GameManager.food_burnt.connect(_on_food_burnt)
+	GameManager.shift_started.connect(_on_shift_started)
+	GameManager.shift_ended.connect(_on_shift_ended)
+
+	pause_hud_btn.pressed.connect(_on_toggle_pause)
+	resume_button.pressed.connect(_on_resume_pressed)
+	restart_pause_button.pressed.connect(_on_retry_pressed)
+	main_menu_pause_button.pressed.connect(_on_main_menu_pressed)
+	pause_volume_slider.value_changed.connect(_on_pause_volume_changed)
+
+	retry_button.pressed.connect(_on_retry_pressed)
+	end_menu_button.pressed.connect(_on_main_menu_pressed)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if end_shift_overlay.visible:
+			return
+		_on_toggle_pause()
+		get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if _is_paused or not GameManager.is_shift_active:
+		return
+
+	for order: Dictionary in GameManager.active_orders:
+		var order_id: int = int(order["id"])
+		if not _order_cards.has(order_id):
+			continue
+		var card_info: Dictionary = _order_cards[order_id]
+		var bar: ProgressBar = card_info["bar"] as ProgressBar
+		var fill_style: StyleBoxFlat = card_info["fill_style"] as StyleBoxFlat
+		var ratio: float = clampf(float(order["time_left"]) / float(order["max_time"]), 0.0, 1.0)
+		bar.value = ratio * 100.0
+
+		if ratio > 0.55:
+			fill_style.bg_color = Color(0.24, 0.78, 0.34, 1.0)
+		elif ratio > 0.25:
+			fill_style.bg_color = Color(0.95, 0.72, 0.16, 1.0)
+		else:
+			var pulse: float = 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.015)
+			fill_style.bg_color = Color(0.95 * pulse, 0.18, 0.16, 1.0)
+
+
+func set_held_item(item_label: String, icon_key: String) -> void:
+	held_item_label.text = item_label
+	if icon_key != "" and ICONS.has(icon_key):
+		held_item_icon.texture = ICONS[icon_key] as Texture2D
+		held_item_icon.visible = true
+	else:
+		held_item_icon.visible = false
+
+
+func _on_toggle_pause() -> void:
+	_play_ui_click()
+	_set_paused(not _is_paused)
+
+
+func _on_resume_pressed() -> void:
+	_play_ui_click()
+	_set_paused(false)
+
+
+func _set_paused(paused: bool) -> void:
+	_is_paused = paused
+	get_tree().paused = paused
+	pause_overlay.visible = paused
+	if paused:
+		pause_volume_slider.set_value_no_signal(GameManager.master_volume * 100.0)
+		pause_volume_label.text = "%d%%" % int(round(GameManager.master_volume * 100.0))
+		resume_button.grab_focus()
+
+
+func _on_pause_volume_changed(val: float) -> void:
+	GameManager.set_master_volume(val / 100.0)
+	if val > 0.0 and GameManager.is_muted:
+		GameManager.set_muted(false)
+	pause_volume_label.text = "%d%%" % int(round(val))
+
+
+func _on_main_menu_pressed() -> void:
+	_play_ui_click()
+	_is_paused = false
+	GameManager.go_to_main_menu()
+
+
+func _on_shift_started() -> void:
+	_set_paused(false)
+	end_shift_overlay.visible = false
+	score_label.text = "0 PTS"
+	timer_label.modulate = Color(0.24, 0.14, 0.07, 1.0)
+	_rebuild_order_cards(GameManager.active_orders)
+
+
+func _on_score_changed(new_score: int, delta: int, _reason: String) -> void:
+	score_label.text = "%d PTS" % new_score
+	if delta != 0:
+		score_label.scale = Vector2(1.18, 1.18)
+		var tw: Tween = create_tween()
+		tw.tween_property(score_label, "scale", Vector2.ONE, 0.2)
+
+
+func _on_time_changed(time_left: float) -> void:
+	var total_sec: int = int(ceil(time_left))
+	var mins: int = total_sec / 60
+	var secs: int = total_sec % 60
+	timer_label.text = "%02d:%02d" % [mins, secs]
+	if time_left <= 15.0:
+		var pulse: float = 0.65 + 0.35 * absf(sin(Time.get_ticks_msec() * 0.01))
+		timer_label.modulate = Color(0.92, 0.16 * pulse, 0.12 * pulse, 1.0)
+	else:
+		timer_label.modulate = Color(0.24, 0.14, 0.07, 1.0)
+
+
+func _on_orders_updated(orders: Array[Dictionary]) -> void:
+	_rebuild_order_cards(orders)
+
+
+func _on_order_completed(_order: Dictionary, points: int) -> void:
+	_show_toast("¡Pedido entregado! +%d pts" % points, Color(0.28, 0.96, 0.42, 1.0))
+
+
+func _on_order_expired(_order: Dictionary) -> void:
+	_show_toast("¡Se agotó la paciencia! %d pts" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
+
+
+func _on_delivery_failed(reason: String) -> void:
+	_show_toast("%s (%d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
+
+
+func _on_food_burnt(_world_pos: Vector3) -> void:
+	_show_toast("¡Se quemó la carne! Tírala a la basura.", Color(1.0, 0.56, 0.18, 1.0))
+
+
+func _on_shift_ended(summary: Dictionary) -> void:
+	_set_paused(false)
+	var final_score: int = int(summary["score"])
+	var stars: int = 0
+	if final_score >= 900:
+		stars = 3
+	elif final_score >= 500:
+		stars = 2
+	elif final_score >= 200:
+		stars = 1
+
+	stars_label.text = "★".repeat(stars) + "☆".repeat(3 - stars)
+	delivered_value.text = "%d" % int(summary["orders_delivered"])
+	missed_value.text = "%d" % int(summary["orders_missed"])
+	burnt_value.text = "%d" % int(summary["items_burnt"])
+	best_score_label.text = "Récord de sesión: %d PTS" % int(summary["best_score"])
+	final_score_label.text = "PUNTAJE FINAL: %d PTS" % final_score
+
+	end_shift_overlay.visible = true
+	retry_button.grab_focus()
+
+
+func _on_retry_pressed() -> void:
+	_play_ui_click()
+	_is_paused = false
+	GameManager.restart_shift()
+
+
+func _rebuild_order_cards(orders: Array[Dictionary]) -> void:
+	for child: Node in orders_container.get_children():
+		child.queue_free()
+	_order_cards.clear()
+
+	for order: Dictionary in orders:
+		var card: PanelContainer = _create_order_card(order)
+		orders_container.add_child(card)
+
+
+func _create_order_card(order: Dictionary) -> PanelContainer:
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(154, 128)
+
+	var card_style: StyleBoxFlat = StyleBoxFlat.new()
+	card_style.bg_color = Color(0.98, 0.95, 0.87, 0.97)
+	card_style.border_color = Color(0.42, 0.26, 0.14, 1.0)
+	card_style.set_border_width_all(3)
+	card_style.border_width_bottom = 5
+	card_style.set_corner_radius_all(10)
+	card_style.content_margin_left = 10
+	card_style.content_margin_right = 10
+	card_style.content_margin_top = 6
+	card_style.content_margin_bottom = 8
+	card_style.shadow_color = Color(0.1, 0.05, 0.02, 0.28)
+	card_style.shadow_size = 5
+	card_style.shadow_offset = Vector2(0, 3)
+	card.add_theme_stylebox_override("panel", card_style)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	card.add_child(vbox)
+
+	# Encabezado: #ID + icono grande de hamburguesa
+	var top_row: HBoxContainer = HBoxContainer.new()
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(top_row)
+
+	var id_lbl: Label = Label.new()
+	id_lbl.text = "#%d" % int(order["id"])
+	id_lbl.add_theme_font_size_override("font_size", 16)
+	id_lbl.add_theme_color_override("font_color", Color(0.44, 0.28, 0.16, 1.0))
+	top_row.add_child(id_lbl)
+
+	var burger_tex: TextureRect = TextureRect.new()
+	burger_tex.texture = ICONS["burger"] as Texture2D
+	burger_tex.custom_minimum_size = Vector2(46, 46)
+	burger_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	burger_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top_row.add_child(burger_tex)
+
+	# Fila de ingredientes: Pan + Carne cocida
+	var ing_row: HBoxContainer = HBoxContainer.new()
+	ing_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ing_row.add_theme_constant_override("separation", 5)
+	vbox.add_child(ing_row)
+
+	var bun_tex: TextureRect = TextureRect.new()
+	bun_tex.texture = ICONS["bun"] as Texture2D
+	bun_tex.custom_minimum_size = Vector2(26, 26)
+	bun_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bun_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ing_row.add_child(bun_tex)
+
+	var plus_lbl: Label = Label.new()
+	plus_lbl.text = "+"
+	plus_lbl.add_theme_font_size_override("font_size", 15)
+	plus_lbl.add_theme_color_override("font_color", Color(0.32, 0.2, 0.12, 1.0))
+	ing_row.add_child(plus_lbl)
+
+	var meat_tex: TextureRect = TextureRect.new()
+	meat_tex.texture = ICONS["meat_cooked"] as Texture2D
+	meat_tex.custom_minimum_size = Vector2(26, 26)
+	meat_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	meat_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ing_row.add_child(meat_tex)
+
+	# Fila de paciencia: icono reloj + barra
+	var bar_row: HBoxContainer = HBoxContainer.new()
+	bar_row.add_theme_constant_override("separation", 5)
+	vbox.add_child(bar_row)
+
+	var timer_ico: TextureRect = TextureRect.new()
+	timer_ico.texture = ICONS["timer"] as Texture2D
+	timer_ico.custom_minimum_size = Vector2(18, 18)
+	timer_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	timer_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bar_row.add_child(timer_ico)
+
+	var bar: ProgressBar = ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 14)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.show_percentage = false
+	bar.min_value = 0.0
+	bar.max_value = 100.0
+	bar.value = clampf(float(order["time_left"]) / float(order["max_time"]), 0.0, 1.0) * 100.0
+
+	var bg_style: StyleBoxFlat = StyleBoxFlat.new()
+	bg_style.bg_color = Color(0.84, 0.78, 0.68, 1.0)
+	bg_style.border_color = Color(0.42, 0.26, 0.14, 1.0)
+	bg_style.set_border_width_all(1)
+	bg_style.set_corner_radius_all(5)
+	bar.add_theme_stylebox_override("background", bg_style)
+
+	var fill_style: StyleBoxFlat = StyleBoxFlat.new()
+	fill_style.bg_color = Color(0.24, 0.78, 0.34, 1.0)
+	fill_style.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill_style)
+	bar_row.add_child(bar)
+
+	_order_cards[int(order["id"])] = {
+		"card": card,
+		"bar": bar,
+		"fill_style": fill_style,
+	}
+	return card
+
+
+func _show_toast(message: String, color: Color) -> void:
+	toast_label.text = message
+	toast_label.modulate = Color(color.r, color.g, color.b, 1.0)
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.5)
+	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.45)
+
+
+func _play_ui_click() -> void:
+	ui_sfx.stream = SFX_CLICK
+	ui_sfx.pitch_scale = randf_range(0.96, 1.06)
+	ui_sfx.play()

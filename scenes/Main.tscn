@@ -1,0 +1,279 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://scenes/Station.tscn" id="3_station"]
+[ext_resource type="PackedScene" path="res://scenes/HUD.tscn" id="4_hud"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_checkered.jpg" id="5_floor_tex"]
+[ext_resource type="Texture2D" path="res://assets/textures/wall_subway_tile.jpg" id="6_wall_tex"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_pan_rack.glb" id="7_pan_rack"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_spice_shelf.glb" id="8_spice_shelf"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_clock.glb" id="9_clock"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_lamp.glb" id="10_lamp"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_chalkboard.glb" id="11_chalkboard"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_plant.glb" id="12_plant"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.95, 0.9, 0.82, 1)
+sky_horizon_color = Color(0.92, 0.85, 0.75, 1)
+ground_bottom_color = Color(0.84, 0.76, 0.65, 1)
+ground_horizon_color = Color(0.9, 0.83, 0.73, 1)
+
+[sub_resource type="Sky" id="Sky_env"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_kitchen"]
+background_mode = 1
+background_color = Color(0.94, 0.88, 0.79, 1)
+sky = SubResource("Sky_env")
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.95, 0.88, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.12
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(14, 0.2, 12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor_checkered"]
+albedo_texture = ExtResource("5_floor_tex")
+roughness = 0.58
+uv1_scale = Vector3(2.2, 1.8, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor_inner"]
+material = SubResource("StandardMaterial3D_floor_checkered")
+size = Vector2(8.2, 6.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor_outer"]
+albedo_color = Color(0.91, 0.84, 0.74, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor_outer"]
+material = SubResource("StandardMaterial3D_floor_outer")
+size = Vector3(28, 0.1, 22)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_subway"]
+albedo_texture = ExtResource("6_wall_tex")
+roughness = 0.45
+uv1_scale = Vector3(3.2, 1.4, 1)
+uv1_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_wall"]
+material = SubResource("StandardMaterial3D_wall_subway")
+size = Vector3(8.5, 2.5, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_wall"]
+material = SubResource("StandardMaterial3D_wall_subway")
+size = Vector3(0.24, 2.5, 6.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_trim"]
+albedo_color = Color(0.55, 0.34, 0.16, 1)
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_trim"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(8.66, 0.16, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_side_trim"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(0.32, 0.16, 6.56)
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_kitchen")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 4, 9, 5)
+light_color = Color(1, 0.95, 0.87, 1)
+light_energy = 1.15
+shadow_enabled = true
+shadow_blur = 1.6
+
+[node name="WarmLightLeft" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 2.55, -2.1)
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="WarmLightRight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.55, -2.1)
+light_color = Color(1, 0.86, 0.62, 1)
+light_energy = 1.1
+omni_range = 6.5
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.62595, 0.77987, 0, -0.77987, 0.62595, 0, 7.8, 6.2)
+fov = 46.0
+
+[node name="KitchenFloor" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="KitchenFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="FloorInner" type="MeshInstance3D" parent="KitchenFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.002, 0)
+mesh = SubResource("PlaneMesh_floor_inner")
+
+[node name="FloorOuter" type="MeshInstance3D" parent="KitchenFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("BoxMesh_floor_outer")
+
+[node name="WallsAndDecor" type="Node3D" parent="."]
+
+[node name="BackWall" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -3.14)
+mesh = SubResource("BoxMesh_back_wall")
+
+[node name="BackWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, -3.14)
+mesh = SubResource("BoxMesh_back_trim")
+
+[node name="LeftWall" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 1.25, 0)
+mesh = SubResource("BoxMesh_side_wall")
+
+[node name="LeftWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 2.55, 0)
+mesh = SubResource("BoxMesh_side_trim")
+
+[node name="RightWall" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.25, 0)
+mesh = SubResource("BoxMesh_side_wall")
+
+[node name="RightWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 2.55, 0)
+mesh = SubResource("BoxMesh_side_trim")
+
+[node name="DecorPanRack" parent="WallsAndDecor" instance=ExtResource("7_pan_rack")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 1.65, -3.0)
+
+[node name="DecorClock" parent="WallsAndDecor" instance=ExtResource("9_clock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 2.02, -3.0)
+
+[node name="DecorSpiceShelf" parent="WallsAndDecor" instance=ExtResource("8_spice_shelf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.45, -3.0)
+
+[node name="DecorChalkboard" parent="WallsAndDecor" instance=ExtResource("11_chalkboard")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.0, 1.72, -0.5)
+
+[node name="DecorLampLeft" parent="WallsAndDecor" instance=ExtResource("10_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 2.38, -2.1)
+
+[node name="DecorLampRight" parent="WallsAndDecor" instance=ExtResource("10_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.38, -2.1)
+
+[node name="DecorPlantLeft" parent="WallsAndDecor" instance=ExtResource("12_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 2.63, -3.14)
+
+[node name="DecorPlantRight" parent="WallsAndDecor" instance=ExtResource("12_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 2.63, -3.14)
+
+[node name="Stations" type="Node3D" parent="."]
+
+[node name="Counter_T0" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -2.5)
+station_type = 0
+
+[node name="Grill_1" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -2.5)
+station_type = 4
+
+[node name="Grill_2" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -2.5)
+station_type = 4
+
+[node name="Counter_T3" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -2.5)
+station_type = 0
+
+[node name="Counter_T4" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, -2.5)
+station_type = 0
+
+[node name="Counter_T5" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, -2.5)
+station_type = 0
+
+[node name="DeliveryWindow" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -2.5)
+station_type = 5
+
+[node name="Counter_T7" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -2.5)
+station_type = 0
+
+[node name="DispenserMeat" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, -1.5)
+station_type = 2
+
+[node name="Counter_L2" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, -0.5)
+station_type = 0
+
+[node name="DispenserBun" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, 0.5)
+station_type = 1
+
+[node name="Counter_L4" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, 1.5)
+station_type = 0
+
+[node name="DispenserPlate" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, -1.5)
+station_type = 3
+
+[node name="Counter_R2" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, -0.5)
+station_type = 0
+
+[node name="Counter_R3" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, 0.5)
+station_type = 0
+
+[node name="TrashBin" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, 1.5)
+station_type = 6
+
+[node name="Counter_B0" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -3.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B1" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B2" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B3" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B4" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B5" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B6" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.5, 0, 2.5)
+station_type = 0
+
+[node name="Counter_B7" parent="Stations" instance=ExtResource("3_station")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 3.5, 0, 2.5)
+station_type = 0
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+
+[node name="HUD" parent="." instance=ExtResource("4_hud")]
