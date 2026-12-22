@@ -25,6 +25,7 @@ const SFX_STREAMS: Dictionary = {
 	"shift_end": preload("res://assets/audio/shift_end.wav"),
 	"dash": preload("res://assets/audio/dash.wav"),
 	"tick": preload("res://assets/audio/tick.wav"),
+	"step": preload("res://assets/audio/step.wav"),
 }
 const MUSIC_STREAM: AudioStream = preload("res://assets/audio/music_kitchen.wav")
 
@@ -315,7 +316,15 @@ func _on_sfx_requested(sfx_name: String) -> void:
 	var asp: AudioStreamPlayer = _sfx_players[_sfx_index]
 	_sfx_index = (_sfx_index + 1) % _sfx_players.size()
 	asp.stream = SFX_STREAMS[sfx_name] as AudioStream
-	asp.pitch_scale = randf_range(0.95, 1.05) if sfx_name == "pickup" else 1.0
+	if sfx_name == "step":
+		asp.volume_db = -10.0
+		asp.pitch_scale = randf_range(0.88, 1.14)
+	elif sfx_name == "pickup":
+		asp.volume_db = -3.0
+		asp.pitch_scale = randf_range(0.95, 1.05)
+	else:
+		asp.volume_db = -3.0
+		asp.pitch_scale = 1.0
 	asp.play()
 
 

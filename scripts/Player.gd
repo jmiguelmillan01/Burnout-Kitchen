@@ -18,6 +18,7 @@ var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_dir: Vector3 = Vector3.ZERO
 var _anim_time: float = 0.0
+var _prev_step_half: int = 0
 var _idle_time: float = 0.0
 var _hat_vel: Vector2 = Vector2.ZERO
 var _hat_tilt: Vector2 = Vector2.ZERO
@@ -34,10 +35,13 @@ var _hand_l: Node3D = null
 var _hand_r: Node3D = null
 
 var _body_base_pos: Vector3 = Vector3.ZERO
+var _foot_l_base: Vector3 = Vector3.ZERO
+var _foot_r_base: Vector3 = Vector3.ZERO
 var _hand_l_base: Vector3 = Vector3.ZERO
 var _hand_r_base: Vector3 = Vector3.ZERO
 var _hold_base_pos: Vector3 = Vector3.ZERO
 
+@onready var contact_shadow: MeshInstance3D = $ContactShadow
 @onready var visuals: Node3D = $Visuals
 @onready var chef_model: Node3D = $Visuals/ChefModel
 @onready var foot_dust: CPUParticles3D = $FootDust
@@ -241,6 +245,10 @@ func _bind_rig_nodes() -> void:
 
 	if _body_root != null:
 		_body_base_pos = _body_root.position
+	if _foot_l != null:
+		_foot_l_base = _foot_l.position
+	if _foot_r != null:
+		_foot_r_base = _foot_r.position
 	if _hand_l != null:
 		_hand_l_base = _hand_l.position
 	if _hand_r != null:
@@ -248,62 +256,106 @@ func _bind_rig_nodes() -> void:
 
 
 func _animate_chef(delta: float, horiz_speed: float) -> void:
-	var speed_ratio: float = clampf(horiz_speed / move_speed, 0.0, 1.0)
-	_idle_time += delta * 2.8
-	if speed_ratio > 0.05:
-		_anim_time += delta * (9.0 + speed_ratio * 8.0)
+	var speed_ratio: float = clampf(horiz_speed / move_speed, 0.0, 1.45)
+	var move_blend: float = clampf(speed_ratio, 0.0, 1.0)
+	_idle_time += delta * 3.0
+
+	if move_blend > 0.08:
+		_anim_time += delta * (10.5 + speed_ratio * 7.5)
+		var step_half: int = int(floor(_anim_time / PI))
+		if step_half != _prev_step_half:
+			_prev_step_half = step_half
+			if _dash_timer <= 0.0:
+				GameManager.play_sfx("step")
+	else:
+		# Aterrizar suavemente al detenerse
+		_anim_time = move_toward(_anim_time, round(_anim_time / PI) * PI, delta * 10.0)
 
 	_action_lunge = move_toward(_action_lunge, 0.0, delta * 6.5)
 
-	# 1. Rebote y bamboleo adorable del cuerpo (estilo Overcooked)
-	var hop: float = absf(sin(_anim_time)) * 0.085 * speed_ratio
-	var waddle_roll: float = sin(_anim_time) * 0.13 * speed_ratio
-	var forward_lean: float = -0.14 * speed_ratio - 0.24 * _action_lunge
-	var breath: float = sin(_idle_time) * 0.014 * (1.0 - speed_ratio)
+	# Fase de zancada: sin=0 en cada pisada, |sin|=1 en el punto alto del paso
+	var stride_sin: float = sin(_anim_time)
+	var stride_cos: float = cos(_anim_time)
+	var step_arc: float = absf(stride_sin)
+	var hop: float = step_arc * 0.115 * move_blend
+	var waddle_roll: float = stride_sin * 0.22 * move_blend
+	var torso_twist: float = -stride_sin * 0.24 * move_blend
+	var forward_lean: float = -0.19 * move_blend - 0.28 * _action_lunge
+	var breath: float = sin(_idle_time) * 0.018 * (1.0 - move_blend)
 
+	# 1. Sombra de contacto pegada al suelo (evita sensación de flotar)
+	var shadow_scale: float = lerpf(1.06, 0.82, step_arc * move_blend)
+	contact_shadow.scale = Vector3(shadow_scale, 1.0, shadow_scale)
+
+	# 2. Cuerpo con squash-and-stretch marcado en cada pisada, bamboleo y giro de hombros
 	if _body_root != null:
 		_body_root.position.y = _body_base_pos.y + hop + breath
-		_body_root.rotation.z = lerpf(_body_root.rotation.z, waddle_roll, clampf(delta * 16.0, 0.0, 1.0))
-		_body_root.rotation.x = lerpf(_body_root.rotation.x, forward_lean, clampf(delta * 16.0, 0.0, 1.0))
+		_body_root.rotation.z = lerpf(_body_root.rotation.z, waddle_roll, clampf(delta * 20.0, 0.0, 1.0))
+		_body_root.rotation.y = lerpf(_body_root.rotation.y, torso_twist, clampf(delta * 18.0, 0.0, 1.0))
+		_body_root.rotation.x = lerpf(_body_root.rotation.x, forward_lean, clampf(delta * 18.0, 0.0, 1.0))
+
+		# Squash al pisar (step_arc ~ 0), stretch al impulsarse (step_arc ~ 1)
+		var squash_y: float = lerpf(0.90, 1.09, step_arc)
+		var squash_xz: float = lerpf(1.07, 0.94, step_arc)
+		var target_scale: Vector3 = Vector3.ONE.lerp(Vector3(squash_xz, squash_y, squash_xz), move_blend)
+		_body_root.scale = _body_root.scale.lerp(target_scale, clampf(delta * 20.0, 0.0, 1.0))
 	else:
 		visuals.position.y = hop + breath
 
-	# 2. Pasitos alternados en los pies
+	# 3. Pies con pisada firme real: un pie se apoya en el suelo mientras el otro se levanta y avanza
 	if _foot_l != null and _foot_r != null:
-		var stride: float = sin(_anim_time) * 0.65 * speed_ratio
-		_foot_l.rotation.x = lerpf(_foot_l.rotation.x, stride, clampf(delta * 18.0, 0.0, 1.0))
-		_foot_r.rotation.x = lerpf(_foot_r.rotation.x, -stride, clampf(delta * 18.0, 0.0, 1.0))
+		var lift_l: float = maxf(0.0, stride_cos) * 0.125 * move_blend
+		var lift_r: float = maxf(0.0, -stride_cos) * 0.125 * move_blend
+		var step_z_l: float = -stride_sin * 0.145 * move_blend
+		var step_z_r: float = stride_sin * 0.145 * move_blend
 
-	# 3. Manos flotantes (brazos al frente al cargar comida, balanceo al caminar)
+		var target_fl: Vector3 = _foot_l_base + Vector3(0.0, lift_l, step_z_l)
+		var target_fr: Vector3 = _foot_r_base + Vector3(0.0, lift_r, step_z_r)
+		_foot_l.position = _foot_l.position.lerp(target_fl, clampf(delta * 24.0, 0.0, 1.0))
+		_foot_r.position = _foot_r.position.lerp(target_fr, clampf(delta * 24.0, 0.0, 1.0))
+
+		_foot_l.rotation.x = lerpf(_foot_l.rotation.x, stride_sin * 0.95 * move_blend, clampf(delta * 22.0, 0.0, 1.0))
+		_foot_r.rotation.x = lerpf(_foot_r.rotation.x, -stride_sin * 0.95 * move_blend, clampf(delta * 22.0, 0.0, 1.0))
+
+	# 4. Manos con braceo enérgico al correr (o sujetando la comida al frente)
 	if _hand_l != null and _hand_r != null:
 		var holding: bool = held_item != null
-		var swing: float = sin(_anim_time) * 0.12 * speed_ratio * (0.2 if holding else 1.0)
-		var target_l: Vector3 = _hand_l_base + (Vector3(0.08, 0.05, -0.22) if holding else Vector3(0.0, 0.0, swing))
-		var target_r: Vector3 = _hand_r_base + (Vector3(-0.08, 0.05, -0.22) if holding else Vector3(0.0, 0.0, -swing))
-		target_l.z -= _action_lunge * 0.12
-		target_r.z -= _action_lunge * 0.12
-		_hand_l.position = _hand_l.position.lerp(target_l, clampf(delta * 18.0, 0.0, 1.0))
-		_hand_r.position = _hand_r.position.lerp(target_r, clampf(delta * 18.0, 0.0, 1.0))
+		var arm_z: float = stride_sin * 0.22 * move_blend
+		var arm_y_l: float = maxf(0.0, -stride_sin) * 0.075 * move_blend
+		var arm_y_r: float = maxf(0.0, stride_sin) * 0.075 * move_blend
 
-	# 4. Cabeza y gorro con inercia elástica (spring wobble)
+		var target_l: Vector3 = _hand_l_base + (
+			Vector3(0.09, 0.07 + step_arc * 0.03 * move_blend, -0.24) if holding else Vector3(0.0, arm_y_l, arm_z)
+		)
+		var target_r: Vector3 = _hand_r_base + (
+			Vector3(-0.09, 0.07 + step_arc * 0.03 * move_blend, -0.24) if holding else Vector3(0.0, arm_y_r, -arm_z)
+		)
+		target_l.z -= _action_lunge * 0.14
+		target_r.z -= _action_lunge * 0.14
+		_hand_l.position = _hand_l.position.lerp(target_l, clampf(delta * 20.0, 0.0, 1.0))
+		_hand_r.position = _hand_r.position.lerp(target_r, clampf(delta * 20.0, 0.0, 1.0))
+
+	# 5. Cabeza expresiva y gorro con rebote elástico marcado
 	if _head_group != null:
-		_head_group.rotation.z = lerpf(_head_group.rotation.z, -waddle_roll * 0.45, clampf(delta * 12.0, 0.0, 1.0))
+		var head_nod: float = (step_arc - 0.45) * 0.18 * move_blend
+		_head_group.rotation.x = lerpf(_head_group.rotation.x, head_nod, clampf(delta * 16.0, 0.0, 1.0))
+		_head_group.rotation.z = lerpf(_head_group.rotation.z, -waddle_roll * 0.5, clampf(delta * 14.0, 0.0, 1.0))
 
 	if _hat_group != null:
 		var accel_world: Vector3 = (velocity - _prev_vel) / maxf(delta, 0.001)
 		var accel_local: Vector3 = global_transform.basis.inverse() * accel_world
 		var target_tilt: Vector2 = Vector2(
-			clampf(accel_local.z * 0.012, -0.28, 0.28),
-			clampf(-accel_local.x * 0.012, -0.28, 0.28)
+			clampf(accel_local.z * 0.018, -0.36, 0.36),
+			clampf(-accel_local.x * 0.018, -0.36, 0.36)
 		)
-		_hat_vel += (target_tilt - _hat_tilt) * 85.0 * delta
-		_hat_vel *= exp(-7.5 * delta)
+		_hat_vel += (target_tilt - _hat_tilt) * 95.0 * delta
+		_hat_vel *= exp(-6.8 * delta)
 		_hat_tilt += _hat_vel * delta
-		_hat_group.rotation.x = clampf(_hat_tilt.x + sin(_anim_time * 2.0) * 0.04 * speed_ratio, -0.35, 0.35)
-		_hat_group.rotation.z = clampf(_hat_tilt.y - waddle_roll * 0.55, -0.35, 0.35)
+		_hat_group.rotation.x = clampf(_hat_tilt.x + stride_cos * 0.08 * move_blend, -0.42, 0.42)
+		_hat_group.rotation.z = clampf(_hat_tilt.y - waddle_roll * 0.7, -0.42, 0.42)
 
-	# 5. El objeto sostenido rebota suavemente junto al chef
-	hold_point.position = _hold_base_pos + Vector3(0.0, hop * 0.85 + breath, -_action_lunge * 0.12)
+	# 6. El objeto sostenido acompaña el rebote del cuerpo
+	hold_point.position = _hold_base_pos + Vector3(0.0, hop * 0.95 + breath, -_action_lunge * 0.14)
 
 
 func _play_action_lunge() -> void:
