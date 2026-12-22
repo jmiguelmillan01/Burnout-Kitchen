@@ -6,6 +6,17 @@
 ![Blender 5.3](https://img.shields.io/badge/Blender-5.3%20GLB-f5792a?logo=blender&logoColor=white)
 ![GDScript](https://img.shields.io/badge/GDScript-Typed-2ea44f)
 ![Assets](https://img.shields.io/badge/3D%20Models-99%20GLB-e06c38)
+![Windows Build](https://img.shields.io/badge/Download-Windows%20x64%20(47%20MB)-2ea44f?logo=windows)
+
+---
+
+## ⬇️ Descargar y Jugar (Windows 64-bit)
+
+No necesitas tener Godot instalado para jugar:
+
+1. Descarga el paquete listo para jugar: **[BurnoutKitchen_Windows_x64.zip (47.3 MB)](https://github.com/jmiguelmillan01/Burnout-Kitchen/raw/main/release/BurnoutKitchen_Windows_x64.zip)**
+2. Descomprime el archivo `.zip`.
+3. Ejecuta **`BurnoutKitchen.exe`** *(ejecutable único autocontenido con todos los modelos 3D, texturas y audio embebidos)*.
 
 ---
 
