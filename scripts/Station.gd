@@ -53,6 +53,8 @@ const STATION_MODELS: Dictionary = {
 	StationType.DISPENSER_PEPPERONI: preload("res://assets/models/dispenser_pepperoni.glb"),
 }
 
+const LUXURY_COUNTER_MODEL: PackedScene = preload("res://assets/models/career_counter_luxury.glb")
+
 const COOK_TIME: float = 4.0
 const BURN_TIME: float = 8.0
 const OVEN_COOK_TIME: float = 5.0
@@ -73,6 +75,9 @@ var _smoke_material: StandardMaterial3D = null
 var _arrow_material: StandardMaterial3D = null
 var _guide_base_y: float = 1.85
 var _guide_time: float = 0.0
+var _burnt_auto_clean_timer: float = 0.0
+var _auto_chop_timer: float = 0.0
+var _use_luxury_counter: bool = false
 
 @onready var visuals: Node3D = $Visuals
 @onready var highlight_mesh: MeshInstance3D = $HighlightMesh
@@ -97,6 +102,12 @@ func _ready() -> void:
 	guide_arrow.visible = false
 	progress_root.visible = false
 	smoke_particles.emitting = false
+
+
+func set_luxury_counter_style(enabled: bool) -> void:
+	_use_luxury_counter = enabled
+	if is_node_ready() and station_type == StationType.COUNTER:
+		_setup_station_appearance()
 
 
 func set_station_type(new_type: StationType) -> void:
@@ -144,6 +155,21 @@ func _process(delta: float) -> void:
 				_process_timed_cooking(delta, OVEN_COOK_TIME, OVEN_BURN_TIME, "Horneando...", false)
 			else:
 				_stop_active_feedback()
+		StationType.CHOPPING_BOARD:
+			if GameManager.is_career_mode() and GameManager.has_career_upgrade("staff_souschef") and current_item != null and current_item.cook_state == FoodItem.CookState.RAW and current_item.can_be_chopped():
+				_auto_chop_timer += delta
+				progress_root.visible = true
+				var ratio: float = clampf(_auto_chop_timer / 1.4, 0.0, 1.0)
+				current_item.chop_progress = maxf(current_item.chop_progress, ratio)
+				_update_bar(current_item.chop_progress, Color(0.38, 0.84, 0.96, 1.0), "Sous-Chef picando...")
+				if current_item.chop_progress >= 0.99:
+					_auto_chop_timer = 0.0
+					current_item.set_cook_state(FoodItem.CookState.CHOPPED)
+					current_item.play_pop_tween()
+					_update_bar(1.0, Color(0.28, 0.9, 0.36, 1.0), "¡Picado!")
+					GameManager.play_sfx("cooked")
+			else:
+				_auto_chop_timer = 0.0
 		StationType.COFFEE_MACHINE, StationType.BLENDER:
 			if _brew_active:
 				_process_brewing(delta)
@@ -660,7 +686,17 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 		status_label.modulate = Color(1.0, 0.25, 0.25, 1.0)
 		if _smoke_material != null:
 			_smoke_material.albedo_color = Color(0.1, 0.1, 0.1, 0.8)
+		if GameManager.is_career_mode() and GameManager.has_career_upgrade("staff_cleaner"):
+			_burnt_auto_clean_timer += delta
+			if _burnt_auto_clean_timer >= 2.0:
+				_burnt_auto_clean_timer = 0.0
+				var burnt_item: FoodItem = take_item()
+				if burnt_item != null:
+					burnt_item.queue_free()
+				GameManager.play_sfx("trash")
+				GameManager.floating_text_requested.emit(global_position + Vector3(0, 1.8, 0), "¡Limpiado!", Color(0.55, 0.92, 1.0, 1.0))
 		return
+	_burnt_auto_clean_timer = 0.0
 
 	var step: float = delta * GameManager.get_effective_cook_speed()
 	var eff_burn_t: float = burn_t + GameManager.get_effective_burn_bonus()
@@ -770,7 +806,7 @@ func _setup_station_appearance() -> void:
 		child.queue_free()
 
 	if STATION_MODELS.has(station_type):
-		var model_scene: PackedScene = STATION_MODELS[station_type] as PackedScene
+		var model_scene: PackedScene = LUXURY_COUNTER_MODEL if (_use_luxury_counter and station_type == StationType.COUNTER) else (STATION_MODELS[station_type] as PackedScene)
 		var model_inst: Node = model_scene.instantiate()
 		visuals.add_child(model_inst)
 

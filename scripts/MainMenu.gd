@@ -7,6 +7,7 @@ const SFX_BELL: AudioStream = preload("res://assets/audio/bell.wav")
 var _time: float = 0.0
 var _cam_base_pos: Vector3 = Vector3.ZERO
 var _confirm_reset_career: bool = false
+var _career_shop_filter: String = "all"
 
 @onready var camera: Camera3D = $Camera3D
 @onready var chef_showcase: Node3D = $Diorama/ChefShowcase
@@ -27,6 +28,11 @@ var _confirm_reset_career: bool = false
 @onready var career_cash_label: Label = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/HeaderRow/CashPill/CashLabel
 @onready var career_progress_label: Label = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ProgressBox/ProgVBox/ProgressLabel
 @onready var career_progress_bar: ProgressBar = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ProgressBox/ProgVBox/ProgressBar
+@onready var career_shop_hint: Label = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopHint
+@onready var tab_all_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow/TabAllBtn
+@onready var tab_menu_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow/TabMenuBtn
+@onready var tab_venue_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow/TabVenueBtn
+@onready var tab_staff_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow/TabStaffBtn
 @onready var career_shop_grid: GridContainer = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopScroll/ShopGrid
 @onready var career_back_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/CareerActionsRow/BackCareerBtn
 @onready var career_reset_btn: Button = $MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/CareerActionsRow/ResetCareerBtn
@@ -106,6 +112,10 @@ func _ready() -> void:
 	career_back_btn.pressed.connect(_on_close_modals)
 	career_reset_btn.pressed.connect(_on_reset_career_pressed)
 	career_start_btn.pressed.connect(_on_start_career_day_pressed)
+	tab_all_btn.pressed.connect(_on_shop_filter.bind("all"))
+	tab_menu_btn.pressed.connect(_on_shop_filter.bind("menu"))
+	tab_venue_btn.pressed.connect(_on_shop_filter.bind("venue"))
+	tab_staff_btn.pressed.connect(_on_shop_filter.bind("staff"))
 	play_button.pressed.connect(_on_play_pressed)
 	lvl_1_btn.pressed.connect(_on_select_level.bind(1))
 	lvl_2_btn.pressed.connect(_on_select_level.bind(2))
@@ -194,34 +204,60 @@ func _on_reset_career_pressed() -> void:
 	_refresh_career_ui()
 
 
+func _on_shop_filter(filter_id: String) -> void:
+	_play_click()
+	_career_shop_filter = filter_id
+	_refresh_career_ui()
+
+
 func _on_buy_career_upgrade(upgrade_id: String) -> void:
+	var prev_stage: int = GameManager.get_career_stage()
 	if GameManager.buy_career_upgrade(upgrade_id):
 		_play_bell()
+		var new_stage: int = GameManager.get_career_stage()
+		_refresh_career_ui()
+		if new_stage > prev_stage:
+			career_shop_hint.text = "★ ¡AMPLIASTE TU LOCAL A ETAPA %d/5: %s! ¡Abre el día para verlo!" % [new_stage + 1, GameManager.get_career_rank_title().to_upper()]
 	else:
 		_play_click()
-	_refresh_career_ui()
+		_refresh_career_ui()
 
 
 func _refresh_career_ui() -> void:
 	var pct: int = GameManager.get_career_progress_percent()
+	var stage: int = GameManager.get_career_stage()
 	var rank: String = GameManager.get_career_rank_title()
 	var total_u: int = GameManager.CAREER_UPGRADES.size()
 	var owned_u: int = GameManager.career_unlocked.size()
 	var quota: int = GameManager.get_career_daily_quota()
 
+	tab_all_btn.button_pressed = _career_shop_filter == "all"
+	tab_menu_btn.button_pressed = _career_shop_filter == "menu"
+	tab_venue_btn.button_pressed = _career_shop_filter == "venue"
+	tab_staff_btn.button_pressed = _career_shop_filter == "staff"
+
 	career_summary_label.text = "Día %d  •  Avance: %d%%  •  $%d  (%s)" % [GameManager.career_day, pct, GameManager.career_cash, rank]
 	career_title_label.text = "MI NEGOCIO  —  DÍA %d  (%s)" % [GameManager.career_day, rank]
 	career_cash_label.text = "Caja: $%d  •  Vendidos: %d" % [GameManager.career_cash, GameManager.career_total_delivered]
-	career_progress_label.text = "Avance de Campaña: %d%%  (%d / %d expansiones y mejoras)" % [pct, owned_u, total_u]
+	career_progress_label.text = "Avance de Campaña: %d%%  (%d / %d)  •  Local Etapa %d / 5" % [pct, owned_u, total_u, stage + 1]
 	career_progress_bar.value = float(pct)
+	career_shop_hint.text = "Local actual: Etapa %d/5 (%s) — ¡Tu restaurante crece físicamente al 15%%, 40%%, 70%% y 95%%!" % [stage + 1, rank]
 	career_reset_btn.text = "Reiniciar Carrera" if not _confirm_reset_career else "¿Seguro? Clic otra vez"
 	career_start_btn.text = "▶  ABRIR DÍA %d  (Meta: %d pedidos)" % [GameManager.career_day, quota]
 
-	# Reconstruir tarjetas de la Tienda de Expansión
+	# Reconstruir tarjetas de la Tienda de Expansión según filtro
 	for child: Node in career_shop_grid.get_children():
 		child.queue_free()
 
 	for upg: Dictionary in GameManager.CAREER_UPGRADES:
+		var cat: String = String(upg["category"])
+		if _career_shop_filter == "menu" and cat != "menu":
+			continue
+		if _career_shop_filter == "venue" and cat != "venue":
+			continue
+		if _career_shop_filter == "staff" and (cat != "staff" and cat != "upgrade"):
+			continue
+
 		var uid: String = String(upg["id"])
 		var owned: bool = GameManager.has_career_upgrade(uid)
 		var chk: Dictionary = GameManager.can_buy_career_upgrade(uid)
@@ -256,7 +292,13 @@ func _refresh_career_ui() -> void:
 		vb.add_child(top)
 
 		var name_lbl: Label = Label.new()
-		var cat_tag: String = "[MENÚ] " if String(upg["category"]) == "menu" else "[MEJORA] "
+		var cat_tag: String = "[MENÚ] "
+		if cat == "venue":
+			cat_tag = "[LOCAL] "
+		elif cat == "staff":
+			cat_tag = "[PERSONAL] "
+		elif cat == "upgrade":
+			cat_tag = "[CHEF] "
 		name_lbl.text = cat_tag + String(upg["name"])
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.add_theme_font_size_override("font_size", 15)

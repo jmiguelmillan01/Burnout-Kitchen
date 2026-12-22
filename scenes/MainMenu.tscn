@@ -575,7 +575,7 @@ theme_override_colors/font_color = Color(1, 0.96, 0.88, 0.92)
 theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
-text = "v2.2  •  Burnout Kitchen (Modo Carrera + 5 Modos Arcade)"
+text = "v3.0  •  Burnout Kitchen (Carrera 5 Etapas • 20 Mejoras • 5 Modos Arcade)"
 
 [node name="MuteButton" type="Button" parent="MenuCanvas/Root"]
 layout_mode = 1
@@ -671,7 +671,76 @@ show_percentage = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.24, 0.1, 1)
 theme_override_font_sizes/font_size = 13
-text = "Invierte tus ganancias para instalar nuevas estaciones en tu cocina y desbloquear las 11 recetas:"
+text = "Etapa del local: 1/5 (Puestico Callejero) — ¡Al 15%, 40%, 70% y 95% tu local crece físicamente!"
+
+[node name="ShopTabsRow" type="HBoxContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TabAllBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Todos (20)"
+
+[node name="TabMenuBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Menú y Cocina (10)"
+
+[node name="TabVenueBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Local y Lujo (3)"
+
+[node name="TabStaffBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopTabsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Chef y Personal (7)"
 
 [node name="ShopScroll" type="ScrollContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
 custom_minimum_size = Vector2(0, 320)

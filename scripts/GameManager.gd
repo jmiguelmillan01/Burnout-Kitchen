@@ -209,6 +209,60 @@ const CAREER_UPGRADES: Array[Dictionary] = [
 		"req_delivered": 60,
 		"desc": "+25% ingresos por plato y atrae clientes VIP dorados (×2 $).",
 	},
+	{
+		"id": "patio_pergola",
+		"name": "Pérgola y Vitrina de Postres",
+		"category": "venue",
+		"cost": 1600,
+		"req_upgrade": "veggies",
+		"req_delivered": 34,
+		"desc": "Instala pérgola con luces y vitrina de postres (+15% paciencia).",
+	},
+	{
+		"id": "luxury_fountain",
+		"name": "Fuente Ornamental y Jardín",
+		"category": "venue",
+		"cost": 2500,
+		"req_upgrade": "patio_pergola",
+		"req_delivered": 58,
+		"desc": "Instala fuente de piedra en la terraza (-50% penalizaciones).",
+	},
+	{
+		"id": "michelin_gala",
+		"name": "Alfombra Roja, Mármol y ★★★",
+		"category": "venue",
+		"cost": 3600,
+		"req_upgrade": "vip_marketing",
+		"req_delivered": 80,
+		"desc": "Remodela todo a lujo Michelin: mármol, cartel techo y +35% $.",
+	},
+	{
+		"id": "staff_cleaner",
+		"name": "Ayudante Anti-Incendios",
+		"category": "staff",
+		"cost": 1500,
+		"req_upgrade": "grill2",
+		"req_delivered": 30,
+		"desc": "Retira automáticamente comida quemada olvidada en los fogones.",
+	},
+	{
+		"id": "staff_souschef",
+		"name": "Pinche Sous-Chef",
+		"category": "staff",
+		"cost": 2300,
+		"req_upgrade": "knife_pro",
+		"req_delivered": 48,
+		"desc": "Trabaja junto a tu tabla y pica ingredientes automáticamente.",
+	},
+	{
+		"id": "staff_waiter",
+		"name": "Mesero / Runner",
+		"category": "staff",
+		"cost": 3100,
+		"req_upgrade": "coffee",
+		"req_delivered": 68,
+		"desc": "Entrega automáticamente platos listos que dejes en la isla central.",
+	},
 ]
 
 const CHAOS_EVENTS: Array[Dictionary] = [
@@ -479,8 +533,9 @@ func _process(delta: float) -> void:
 				orders_missed += 1
 				_reset_combo()
 				if is_career_mode():
-					career_day_earned = maxi(0, career_day_earned - 12)
-					_add_score(-12, "Pedido perdido")
+					var pen: int = 6 if has_career_upgrade("luxury_fountain") else 12
+					career_day_earned = maxi(0, career_day_earned - pen)
+					_add_score(-pen, "Pedido perdido")
 				else:
 					_add_score(PENALTY_EXPIRED_ORDER, "Pedido perdido")
 				order_expired.emit(expired)
@@ -660,17 +715,26 @@ func get_career_progress_percent() -> int:
 	return int(round(float(career_unlocked.size()) / float(CAREER_UPGRADES.size()) * 100.0))
 
 
-func get_career_rank_title() -> String:
+func get_career_stage() -> int:
+	if has_career_upgrade("michelin_gala") or get_career_progress_percent() >= 95:
+		return 4
 	var pct: int = get_career_progress_percent()
-	if pct >= 100:
-		return "Imperio Burnout"
 	if pct >= 70:
-		return "Restaurante de Moda"
+		return 3
 	if pct >= 40:
-		return "Bistró en Crecimiento"
+		return 2
 	if pct >= 15:
-		return "Diner del Barrio"
-	return "Puesto Callejero"
+		return 1
+	return 0
+
+
+func get_career_rank_title() -> String:
+	match get_career_stage():
+		4: return "Imperio Burnout ★★★"
+		3: return "Bistró de Moda"
+		2: return "Diner del Barrio"
+		1: return "Food Truck & Patio"
+		_: return "Puestico Callejero"
 
 
 func get_career_daily_quota() -> int:
@@ -892,7 +956,11 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 			if is_career_mode():
 				var base_cash: int = int(RECIPE_CASH.get(recipe_id, 22))
 				var tip_cash: int = int(round(remaining_ratio * 8.0))
-				var career_mult: float = (1.0 + minf(0.6, float(combo_streak - 1) * 0.2)) * (1.25 if has_career_upgrade("vip_marketing") else 1.0)
+				var career_mult: float = 1.0 + minf(0.6, float(combo_streak - 1) * 0.2)
+				if has_career_upgrade("vip_marketing"):
+					career_mult *= 1.25
+				if has_career_upgrade("michelin_gala"):
+					career_mult *= 1.35
 				if is_vip:
 					career_mult *= 2.0
 				cash_gained = int(round(float(base_cash + tip_cash) * career_mult))
@@ -963,11 +1031,12 @@ func penalize_wrong_delivery(reason: String, world_pos: Vector3 = Vector3.ZERO) 
 	wrong_deliveries += 1
 	_reset_combo()
 	if is_career_mode():
-		career_day_earned = maxi(0, career_day_earned - 8)
-		_add_score(-8, reason)
+		var wrong_pen: int = 4 if has_career_upgrade("luxury_fountain") else 8
+		career_day_earned = maxi(0, career_day_earned - wrong_pen)
+		_add_score(-wrong_pen, reason)
 		delivery_failed.emit(reason)
 		if world_pos != Vector3.ZERO:
-			floating_text_requested.emit(world_pos + Vector3(0, 1.75, 0), "-$8", Color(1.0, 0.3, 0.25, 1.0))
+			floating_text_requested.emit(world_pos + Vector3(0, 1.75, 0), "-$%d" % wrong_pen, Color(1.0, 0.3, 0.25, 1.0))
 	else:
 		_add_score(PENALTY_WRONG_DELIVERY, reason)
 		delivery_failed.emit(reason)
@@ -1008,6 +1077,8 @@ func _spawn_order() -> void:
 	var wave_pat_mult: float = maxf(0.65, 1.0 - float(current_wave - 1) * 0.04) if current_mode == GameMode.SURVIVAL else 1.0
 	if is_career_mode():
 		wave_pat_mult = maxf(0.75, 1.0 - float(career_day - 1) * 0.02)
+		if has_career_upgrade("patio_pergola"):
+			wave_pat_mult *= 1.15
 	var pat: float = float(rec["patience"]) * float(cfg["patience_mult"]) * wave_pat_mult * (0.85 if is_vip else 1.0)
 
 	var order: Dictionary = {

@@ -47,6 +47,9 @@ var _stations: Array[Station] = []
 @onready var player: Player = $Player
 @onready var hud: HUD = $HUD
 @onready var stations_root: Node3D = $Stations
+@onready var restaurant_env: Node3D = $RestaurantEnvironment
+@onready var walls_and_decor: Node3D = $WallsAndDecor
+@onready var floor_inner: MeshInstance3D = $KitchenFloor/FloorInner
 
 
 func _ready() -> void:
@@ -156,6 +159,13 @@ func _apply_career_layout() -> void:
 		var st: Station = stations_root.get_node_or_null(node_name) as Station
 		if st != null:
 			st.set_station_type(unlocks_map[node_name] as Station.StationType)
+
+	# Aplicar evolución física del local (Etapa 0 Puestico -> Etapa 4 Imperio Michelin ★★★)
+	var venue: CareerVenueStages = CareerVenueStages.new()
+	venue.name = "CareerVenueStages"
+	add_child(venue)
+	var del_st: Station = stations_root.get_node_or_null("DeliveryWindow") as Station
+	venue.apply_career_venue(restaurant_env, walls_and_decor, floor_inner, _stations, island_l, del_st)
 
 
 func _apply_level_layout(level_id: int) -> void:
