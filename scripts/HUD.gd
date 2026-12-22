@@ -27,6 +27,8 @@ var _is_paused: bool = false
 @onready var score_label: Label = $RootControl/TopBar/RightStats/SignsRow/ScoreBadge/ScoreHBox/ScoreLabel
 @onready var pause_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/PauseHudButton
 @onready var camera_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/CameraHudButton
+@onready var combo_badge: PanelContainer = $RootControl/TopBar/RightStats/ComboBadge
+@onready var combo_label: Label = $RootControl/TopBar/RightStats/ComboBadge/ComboLabel
 @onready var toast_label: Label = $RootControl/ToastLabel
 @onready var held_item_icon: TextureRect = $RootControl/HeldItemBadge/HeldHBox/HeldIcon
 @onready var held_item_label: Label = $RootControl/HeldItemBadge/HeldHBox/HeldItemLabel
@@ -56,6 +58,7 @@ var _is_paused: bool = false
 func _ready() -> void:
 	pause_overlay.visible = false
 	end_shift_overlay.visible = false
+	combo_badge.visible = false
 	toast_label.modulate.a = 0.0
 	held_item_icon.visible = false
 
@@ -63,6 +66,7 @@ func _ready() -> void:
 	pause_volume_label.text = "%d%%" % int(round(GameManager.master_volume * 100.0))
 
 	GameManager.score_changed.connect(_on_score_changed)
+	GameManager.combo_changed.connect(_on_combo_changed)
 	GameManager.time_changed.connect(_on_time_changed)
 	GameManager.orders_updated.connect(_on_orders_updated)
 	GameManager.order_completed.connect(_on_order_completed)
@@ -183,6 +187,23 @@ func _on_score_changed(new_score: int, delta: int, _reason: String) -> void:
 		score_label.scale = Vector2(1.18, 1.18)
 		var tw: Tween = create_tween()
 		tw.tween_property(score_label, "scale", Vector2.ONE, 0.2)
+
+
+func _on_combo_changed(streak: int, multiplier: float) -> void:
+	if streak < 2:
+		combo_badge.visible = false
+		return
+	combo_badge.visible = true
+	var bonus_pct: int = int(round((multiplier - 1.0) * 100.0))
+	if streak >= 4:
+		combo_label.text = "🔥🔥 ¡EN LLAMAS x%d! (+%d%%)" % [streak, bonus_pct]
+	else:
+		combo_label.text = "🔥 RACHA x%d (+%d%%)" % [streak, bonus_pct]
+	combo_badge.scale = Vector2(1.22, 1.22)
+	var tw: Tween = create_tween()
+	tw.set_trans(Tween.TRANS_BACK)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(combo_badge, "scale", Vector2.ONE, 0.25)
 
 
 func _on_time_changed(time_left: float) -> void:

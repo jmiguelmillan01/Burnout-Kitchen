@@ -64,6 +64,8 @@ func _ready() -> void:
 	GameManager.food_burnt.connect(_on_food_burnt)
 	GameManager.order_expired.connect(_on_order_expired)
 	GameManager.delivery_failed.connect(_on_delivery_failed)
+	GameManager.floating_text_requested.connect(_spawn_floating_text)
+	GameManager.delivery_celebrated.connect(_spawn_delivery_confetti)
 
 	GameManager.start_shift()
 
@@ -283,3 +285,56 @@ func _on_order_expired(_order: Dictionary) -> void:
 
 func _on_delivery_failed(_reason: String) -> void:
 	_shake_intensity = maxf(_shake_intensity, 0.13)
+
+
+func _spawn_floating_text(world_pos: Vector3, text: String, color: Color) -> void:
+	var lbl: Label3D = Label3D.new()
+	lbl.text = text
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.font_size = 44
+	lbl.outline_size = 12
+	lbl.modulate = color
+	lbl.outline_modulate = Color(0.1, 0.05, 0.03, 1.0)
+	lbl.no_depth_test = true
+	add_child(lbl)
+	lbl.global_position = world_pos
+	lbl.scale = Vector3(0.4, 0.4, 0.4)
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "scale", Vector3(1.15, 1.15, 1.15), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "global_position:y", world_pos.y + 1.05, 1.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.6)
+	tw.set_parallel(false)
+	tw.tween_callback(lbl.queue_free)
+
+
+func _spawn_delivery_confetti(world_pos: Vector3, combo: int) -> void:
+	var particles: CPUParticles3D = CPUParticles3D.new()
+	particles.one_shot = true
+	particles.explosiveness = 0.92
+	particles.amount = mini(14 + combo * 6, 36)
+	particles.lifetime = 0.85
+	particles.direction = Vector3(0, 1, 0)
+	particles.spread = 55.0
+	particles.gravity = Vector3(0, -5.5, 0)
+	particles.initial_velocity_min = 2.4
+	particles.initial_velocity_max = 4.6
+	particles.scale_amount_min = 0.6
+	particles.scale_amount_max = 1.3
+
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(0.11, 0.11, 0.04)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.85, 0.18, 1.0) if combo < 3 else Color(1.0, 0.45, 0.14, 1.0)
+	mesh.material = mat
+	particles.mesh = mesh
+
+	add_child(particles)
+	particles.global_position = world_pos
+	particles.emitting = true
+
+	var tw: Tween = create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_callback(particles.queue_free)

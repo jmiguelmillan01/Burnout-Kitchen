@@ -341,14 +341,15 @@ func _handle_delivery(player: Player) -> bool:
 		return false
 
 	var delivered: FoodItem = player.release_item()
-	if delivered.item_type == FoodItem.ItemType.BURGER:
-		var matched: bool = GameManager.try_deliver(delivered.get_recipe_id())
+	var recipe_id: String = delivered.get_recipe_id()
+	if recipe_id != "":
+		var matched: bool = GameManager.try_deliver(recipe_id, global_position)
 		_flash_feedback(Color(0.24, 0.92, 0.36, 0.65) if matched else Color(0.95, 0.22, 0.22, 0.65))
 	elif delivered.is_burnt():
-		GameManager.penalize_wrong_delivery("¡Entregaste comida quemada!")
+		GameManager.penalize_wrong_delivery("¡Entregaste comida quemada!", global_position)
 		_flash_feedback(Color(0.95, 0.22, 0.22, 0.65))
 	else:
-		GameManager.penalize_wrong_delivery("¡Plato incompleto!")
+		GameManager.penalize_wrong_delivery("¡Plato incompleto!", global_position)
 		_flash_feedback(Color(0.95, 0.22, 0.22, 0.65))
 
 	delivered.queue_free()

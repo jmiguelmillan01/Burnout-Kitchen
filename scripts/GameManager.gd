@@ -2,6 +2,9 @@ extends Node
 ## Autoload global que controla el turno, puntaje, generación de pedidos y eventos del juego.
 
 signal score_changed(new_score: int, delta: int, reason: String)
+signal combo_changed(streak: int, multiplier: float)
+signal floating_text_requested(world_pos: Vector3, text: String, color: Color)
+signal delivery_celebrated(world_pos: Vector3, combo: int)
 signal time_changed(time_left: float)
 signal orders_updated(orders: Array[Dictionary])
 signal order_completed(order: Dictionary, points: int)
@@ -25,6 +28,8 @@ const PENALTY_EXPIRED_ORDER: int = -50
 
 var score: int = 0
 var best_score: int = 0
+var combo_streak: int = 0
+var best_combo: int = 0
 var time_left: float = SHIFT_DURATION
 var is_shift_active: bool = false
 var master_volume: float = 0.85
@@ -72,6 +77,7 @@ func _process(delta: float) -> void:
 			var expired: Dictionary = active_orders[idx]
 			active_orders.remove_at(idx)
 			orders_missed += 1
+			_reset_combo()
 			_add_score(PENALTY_EXPIRED_ORDER, "Pedido perdido")
 			order_expired.emit(expired)
 			play_sfx("error")
@@ -87,6 +93,8 @@ func _process(delta: float) -> void:
 
 func start_shift() -> void:
 	score = 0
+	combo_streak = 0
+	best_combo = 0
 	time_left = SHIFT_DURATION
 	is_shift_active = true
 	active_orders.clear()
@@ -98,6 +106,7 @@ func start_shift() -> void:
 
 	shift_started.emit()
 	score_changed.emit(score, 0, "")
+	combo_changed.emit(0, 1.0)
 	time_changed.emit(time_left)
 
 	# Generar un primer pedido inmediatamente para arrancar el ritmo
@@ -141,7 +150,7 @@ func _apply_audio_settings() -> void:
 		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(master_volume))
 
 
-func try_deliver(recipe_id: String) -> bool:
+func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 	if not is_shift_active:
 		return false
 
@@ -154,37 +163,70 @@ func try_deliver(recipe_id: String) -> bool:
 				0.0,
 				1.0
 			)
+			var base_pts: int = int(order.get("base_points", POINTS_DELIVERY_BASE))
 			var time_bonus: int = int(round(remaining_ratio * float(POINTS_DELIVERY_MAX_BONUS)))
-			var total_points: int = POINTS_DELIVERY_BASE + time_bonus
+
+			combo_streak += 1
+			best_combo = maxi(best_combo, combo_streak)
+			var mult: float = get_combo_multiplier()
+			var total_points: int = int(round(float(base_pts + time_bonus) * mult))
 
 			active_orders.remove_at(i)
 			orders_delivered += 1
 			_add_score(total_points, "¡Entrega perfecta!")
+			combo_changed.emit(combo_streak, mult)
 			order_completed.emit(order, total_points)
 			orders_updated.emit(active_orders)
 			play_sfx("bell")
 
-			# Si ya no quedan pedidos activos, adelantar un poco el siguiente
+			if world_pos != Vector3.ZERO:
+				var popup_txt: String = "+%d PTS" % total_points
+				if combo_streak >= 2:
+					popup_txt += "  (x%d!)" % combo_streak
+				floating_text_requested.emit(world_pos + Vector3(0, 1.85, 0), popup_txt, Color(0.32, 1.0, 0.45, 1.0))
+				delivery_celebrated.emit(world_pos + Vector3(0, 1.35, 0), combo_streak)
+
 			if active_orders.is_empty():
-				_spawn_timer = minf(_spawn_timer, 2.5)
+				_spawn_timer = minf(_spawn_timer, 2.2)
 			return true
 
-	penalize_wrong_delivery("No hay pedido para ese plato")
+	penalize_wrong_delivery("No hay pedido para ese plato", world_pos)
 	return false
 
 
-func penalize_wrong_delivery(reason: String) -> void:
+func get_combo_multiplier() -> float:
+	if combo_streak >= 4:
+		return 2.0
+	if combo_streak == 3:
+		return 1.5
+	if combo_streak == 2:
+		return 1.25
+	return 1.0
+
+
+func _reset_combo() -> void:
+	if combo_streak > 0:
+		combo_streak = 0
+		combo_changed.emit(0, 1.0)
+
+
+func penalize_wrong_delivery(reason: String, world_pos: Vector3 = Vector3.ZERO) -> void:
 	if not is_shift_active:
 		return
 	wrong_deliveries += 1
+	_reset_combo()
 	_add_score(PENALTY_WRONG_DELIVERY, reason)
 	delivery_failed.emit(reason)
+	if world_pos != Vector3.ZERO:
+		floating_text_requested.emit(world_pos + Vector3(0, 1.75, 0), "%d PTS" % PENALTY_WRONG_DELIVERY, Color(1.0, 0.3, 0.25, 1.0))
 	play_sfx("error")
 
 
 func notify_food_burnt(world_pos: Vector3) -> void:
 	items_burnt += 1
+	_reset_combo()
 	food_burnt.emit(world_pos)
+	floating_text_requested.emit(world_pos + Vector3(0, 1.75, 0), "¡QUEMADA!", Color(1.0, 0.32, 0.2, 1.0))
 	play_sfx("error")
 
 
@@ -223,6 +265,7 @@ func _finish_shift() -> void:
 		"orders_missed": orders_missed,
 		"items_burnt": items_burnt,
 		"wrong_deliveries": wrong_deliveries,
+		"best_combo": best_combo,
 	}
 	shift_ended.emit(summary)
 

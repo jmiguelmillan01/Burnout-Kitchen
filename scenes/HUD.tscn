@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/HUD.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/icon_timer.png" id="2_timer"]
@@ -339,6 +339,22 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_combo_badge"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.92, 0.34, 0.1, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(1, 0.84, 0.22, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
 [node name="HUD" type="CanvasLayer"]
 process_mode = 3
 script = ExtResource("1_script")
@@ -468,6 +484,22 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_pause_hud_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_cream_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pause_hud_btn")
 text = "⏸  Pausa (ESC)"
+
+[node name="ComboBadge" type="PanelContainer" parent="RootControl/TopBar/RightStats"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_combo_badge")
+
+[node name="ComboLabel" type="Label" parent="RootControl/TopBar/RightStats/ComboBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.36, 0.08, 0.02, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 17
+text = "🔥 RACHA x2 (+25%)"
+horizontal_alignment = 1
 
 [node name="ToastLabel" type="Label" parent="RootControl"]
 layout_mode = 1
