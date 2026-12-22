@@ -216,17 +216,17 @@ func _refresh_mode_status_badge() -> void:
 			mode_status_badge.visible = false
 		GameManager.GameMode.SURVIVAL:
 			mode_status_badge.visible = true
-			var hearts: String = "❤️".repeat(GameManager.lives) + "🖤".repeat(maxi(0, GameManager.SURVIVAL_MAX_LIVES - GameManager.lives))
-			mode_status_label.text = "%s  •  Oleada %d" % [hearts, GameManager.current_wave]
+			var hearts: String = "♥ ".repeat(GameManager.lives) + "♡ ".repeat(maxi(0, GameManager.SURVIVAL_MAX_LIVES - GameManager.lives))
+			mode_status_label.text = "%s •  Oleada %d" % [hearts.strip_edges(), GameManager.current_wave]
 		GameManager.GameMode.TIME_ATTACK:
 			mode_status_badge.visible = true
-			mode_status_label.text = "⏱️ RUSH (+8s / entrega)"
+			mode_status_label.text = "⏱ RUSH (+8s / entrega)"
 		GameManager.GameMode.CHAOS:
 			mode_status_badge.visible = true
 			mode_status_label.text = "⚡ MODO CAOS"
 		GameManager.GameMode.ZEN:
 			mode_status_badge.visible = true
-			mode_status_label.text = "🌿 MODO ZEN (Sin estrés)"
+			mode_status_label.text = "∞ MODO ZEN (Sin estrés)"
 
 
 func _on_lives_changed(_lives: int, _max_lives: int) -> void:
@@ -308,11 +308,22 @@ func _on_order_completed(_order: Dictionary, points: int) -> void:
 
 
 func _on_order_expired(_order: Dictionary) -> void:
-	_show_toast("¡Se agotó la paciencia! %d pts" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
+	match GameManager.current_mode:
+		GameManager.GameMode.TIME_ATTACK:
+			_show_toast("¡Se agotó la paciencia! %d pts (-5s)" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
+		GameManager.GameMode.SURVIVAL:
+			_show_toast("¡Se agotó la paciencia! -1 ♥ (%d pts)" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
+		_:
+			_show_toast("¡Se agotó la paciencia! %d pts" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
 
 
 func _on_delivery_failed(reason: String) -> void:
-	_show_toast("%s (%d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
+	if GameManager.current_mode == GameManager.GameMode.ZEN:
+		_show_toast("%s (Modo Zen: sin penalización)" % reason, Color(0.95, 0.78, 0.32, 1.0))
+	elif GameManager.current_mode == GameManager.GameMode.SURVIVAL:
+		_show_toast("%s (-1 ♥ • %d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
+	else:
+		_show_toast("%s (%d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
 
 
 func _on_food_burnt(_world_pos: Vector3) -> void:

@@ -323,6 +323,9 @@ func _process(delta: float) -> void:
 				if current_mode == GameMode.TIME_ATTACK:
 					time_left = maxf(0.0, time_left - RUSH_EXPIRE_PENALTY)
 					time_changed.emit(time_left)
+					if time_left <= 0.0:
+						_finish_shift()
+						return
 				elif current_mode == GameMode.SURVIVAL:
 					_lose_survival_life()
 					if not is_shift_active:
@@ -485,6 +488,7 @@ func start_game_scene() -> void:
 func go_to_main_menu() -> void:
 	get_tree().paused = false
 	is_shift_active = false
+	_clear_chaos_event()
 	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 
 
