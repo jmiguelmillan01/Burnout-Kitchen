@@ -192,10 +192,10 @@ func _update_dynamic_camera(delta: float) -> void:
 
 	match _camera_mode:
 		CameraMode.ISOMETRIC_DYNAMIC:
-			var offset_base: Vector3 = Vector3(-6.4, 8.1, 7.3) * _camera_zoom
-			target_look = Vector3(p_pos.x * 0.28, 0.35, p_pos.z * 0.28 - 0.1)
+			var offset_base: Vector3 = Vector3(-7.4, 9.1, 8.4) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.28 + 0.65, 0.35, p_pos.z * 0.28 + 0.15)
 			target_pos = target_look + offset_base + breath
-			target_fov = 36.0
+			target_fov = 38.0
 			follow_lerp = 5.0
 
 		CameraMode.CLOSE_FOLLOW:

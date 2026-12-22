@@ -1,0 +1,259 @@
+[gd_scene load_steps=39 format=3]
+
+[ext_resource type="Script" path="res://scripts/RestaurantEnvironment.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_wood_dining.jpg" id="2_wood_floor"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_cobblestone.jpg" id="3_cobble"]
+[ext_resource type="Texture2D" path="res://assets/textures/wall_dining_wood.jpg" id="4_dining_wall"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_diner_booth.glb" id="5_booth"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_dining_table.glb" id="6_table"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_bar_stool.glb" id="7_stool"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_bar_counter.glb" id="8_bar_counter"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_cash_register.glb" id="9_register"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_customer_1.glb" id="10_cust1"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_customer_2.glb" id="11_cust2"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_customer_3.glb" id="12_cust3"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_customer_vip.glb" id="13_cust_vip"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_ficus_plant.glb" id="14_ficus"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_jukebox.glb" id="15_jukebox"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_aframe_sign.glb" id="16_aframe"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_entrance_door.glb" id="17_entrance"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_flower_box.glb" id="18_flowers"]
+[ext_resource type="PackedScene" path="res://assets/models/rest_string_lights.glb" id="19_lights"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_lamp.glb" id="20_lamp"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_window.glb" id="21_window"]
+[ext_resource type="PackedScene" path="res://assets/models/fries_cooked.glb" id="22_fries"]
+[ext_resource type="PackedScene" path="res://assets/models/milkshake_cup.glb" id="23_shake"]
+[ext_resource type="PackedScene" path="res://assets/models/pizza_cooked_pepperoni.glb" id="24_pizza"]
+[ext_resource type="PackedScene" path="res://assets/models/soda_cup.glb" id="25_soda"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dining_floor"]
+albedo_color = Color(0.84, 0.78, 0.72, 1)
+albedo_texture = ExtResource("2_wood_floor")
+roughness = 0.84
+specular_mode = 2
+uv1_scale = Vector3(2.2, 2.8, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_dining_floor"]
+material = SubResource("StandardMaterial3D_dining_floor")
+size = Vector2(5.8, 7.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cobble"]
+albedo_color = Color(0.76, 0.72, 0.67, 1)
+albedo_texture = ExtResource("3_cobble")
+roughness = 0.9
+specular_mode = 2
+uv1_scale = Vector3(4.8, 3.6, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_patio_front"]
+material = SubResource("StandardMaterial3D_cobble")
+size = Vector2(16.6, 4.2)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_patio_left"]
+material = SubResource("StandardMaterial3D_cobble")
+size = Vector2(2.6, 7.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_slab_base"]
+albedo_color = Color(0.24, 0.2, 0.17, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="BoxMesh_slab_base"]
+material = SubResource("StandardMaterial3D_slab_base")
+size = Vector3(17.0, 0.5, 11.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dining_wall"]
+albedo_color = Color(0.84, 0.78, 0.68, 1)
+albedo_texture = ExtResource("4_dining_wall")
+roughness = 0.82
+uv1_scale = Vector3(1.8, 1.0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_trim"]
+albedo_color = Color(0.45, 0.27, 0.14, 1)
+roughness = 0.72
+
+[sub_resource type="BoxMesh" id="BoxMesh_dining_back_wall"]
+material = SubResource("StandardMaterial3D_dining_wall")
+size = Vector3(5.8, 2.55, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dining_right_wall"]
+material = SubResource("StandardMaterial3D_dining_wall")
+size = Vector3(0.24, 2.55, 7.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dining_back_trim"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(6.0, 0.18, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dining_right_trim"]
+material = SubResource("StandardMaterial3D_trim")
+size = Vector3(0.34, 0.18, 7.7)
+
+[node name="RestaurantEnvironment" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="Floors" type="Node3D" parent="."]
+
+[node name="DioramaFullBase" type="MeshInstance3D" parent="Floors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, -0.26, 1.7)
+mesh = SubResource("BoxMesh_slab_base")
+
+[node name="DiningWoodFloor" type="MeshInstance3D" parent="Floors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.0, 0.001, 0.65)
+mesh = SubResource("PlaneMesh_dining_floor")
+
+[node name="PatioFrontCobble" type="MeshInstance3D" parent="Floors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, -0.004, 5.2)
+mesh = SubResource("PlaneMesh_patio_front")
+
+[node name="PatioLeftCobble" type="MeshInstance3D" parent="Floors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.45, -0.004, 0.5)
+mesh = SubResource("PlaneMesh_patio_left")
+
+[node name="DiningWalls" type="Node3D" parent="."]
+
+[node name="DiningBackWall" type="MeshInstance3D" parent="DiningWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.05, 1.275, -3.14)
+mesh = SubResource("BoxMesh_dining_back_wall")
+
+[node name="DiningBackTrim" type="MeshInstance3D" parent="DiningWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.05, 2.64, -3.14)
+mesh = SubResource("BoxMesh_dining_back_trim")
+
+[node name="DiningRightWall" type="MeshInstance3D" parent="DiningWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.9, 1.275, 0.6)
+mesh = SubResource("BoxMesh_dining_right_wall")
+
+[node name="DiningRightTrim" type="MeshInstance3D" parent="DiningWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.9, 2.64, 0.6)
+mesh = SubResource("BoxMesh_dining_right_trim")
+
+[node name="DiningWindow1" parent="DiningWalls" instance=ExtResource("21_window")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 1.72, -3.0)
+
+[node name="DiningWindow2" parent="DiningWalls" instance=ExtResource("21_window")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 9.76, 1.72, 1.1)
+
+[node name="EntranceDoor" parent="DiningWalls" instance=ExtResource("17_entrance")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.1, 0.0, 4.25)
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="BoothBack" parent="Furniture" instance=ExtResource("5_booth")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7.5, 0.0, -1.65)
+
+[node name="BoothSide" parent="Furniture" instance=ExtResource("5_booth")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.0, 1.15)
+
+[node name="BarCounter1" parent="Furniture" instance=ExtResource("8_bar_counter")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.95, 0.0, -1.6)
+
+[node name="BarCounter2" parent="Furniture" instance=ExtResource("8_bar_counter")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.95, 0.0, -0.6)
+
+[node name="BarCounter3" parent="Furniture" instance=ExtResource("8_bar_counter")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.95, 0.0, 0.4)
+
+[node name="BarStool1" parent="Furniture" instance=ExtResource("7_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.0, -1.6)
+
+[node name="BarStool2" parent="Furniture" instance=ExtResource("7_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.0, -0.6)
+
+[node name="BarStool3" parent="Furniture" instance=ExtResource("7_stool")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.75, 0.0, 0.4)
+
+[node name="HostRegister" parent="Furniture" instance=ExtResource("9_register")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0.0, 3.05)
+
+[node name="Jukebox" parent="Furniture" instance=ExtResource("15_jukebox")]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, 9.2, 0.0, -2.55)
+
+[node name="PatioTable1" parent="Furniture" instance=ExtResource("6_table")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.0, 4.75)
+
+[node name="PatioTable2" parent="Furniture" instance=ExtResource("6_table")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.0, 4.75)
+
+[node name="AFrameSign" parent="Furniture" instance=ExtResource("16_aframe")]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, 6.2, 0.0, 5.35)
+
+[node name="FicusCorner1" parent="Furniture" instance=ExtResource("14_ficus")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.0, -2.65)
+
+[node name="FicusCorner2" parent="Furniture" instance=ExtResource("14_ficus")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.7, 0.0, 3.65)
+
+[node name="FicusLeft" parent="Furniture" instance=ExtResource("14_ficus")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.3, 0.0, -2.2)
+
+[node name="FlowerBoxLeft1" parent="Furniture" instance=ExtResource("18_flowers")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.65, 0.0, -0.4)
+
+[node name="FlowerBoxLeft2" parent="Furniture" instance=ExtResource("18_flowers")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.65, 0.0, 1.5)
+
+[node name="FlowerBoxFront" parent="Furniture" instance=ExtResource("18_flowers")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.0, 3.6)
+
+[node name="StringLightsRight" parent="Furniture" instance=ExtResource("19_lights")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0.0, 6.7)
+
+[node name="DiningLamp1" parent="Furniture" instance=ExtResource("20_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2.35, -1.65)
+
+[node name="DiningLamp2" parent="Furniture" instance=ExtResource("20_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 2.35, 1.15)
+
+[node name="TableProps" type="Node3D" parent="."]
+
+[node name="BoothPizza" parent="TableProps" instance=ExtResource("24_pizza")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.78, -1.65)
+
+[node name="BoothShake" parent="TableProps" instance=ExtResource("23_shake")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.45, 0.78, 1.1)
+
+[node name="BoothFries" parent="TableProps" instance=ExtResource("22_fries")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.78, 1.2)
+
+[node name="BarSoda" parent="TableProps" instance=ExtResource("25_soda")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 0.92, -0.6)
+
+[node name="PatioFries" parent="TableProps" instance=ExtResource("22_fries")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 0.8, 4.75)
+
+[node name="PatioShake" parent="TableProps" instance=ExtResource("23_shake")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.05, 0.8, 4.75)
+
+[node name="Customers" type="Node3D" parent="."]
+
+[node name="CustomerBooth1" parent="Customers" instance=ExtResource("10_cust1")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6.82, 0.0, -1.65)
+
+[node name="CustomerBooth2" parent="Customers" instance=ExtResource("11_cust2")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.18, 0.0, -1.65)
+
+[node name="CustomerVipBooth" parent="Customers" instance=ExtResource("13_cust_vip")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 0.0, 0.45)
+
+[node name="CustomerBar" parent="Customers" instance=ExtResource("12_cust3")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.75, 0.2, -0.6)
+
+[node name="CustomerPatio1" parent="Customers" instance=ExtResource("11_cust2")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.35, 0.0, 4.75)
+
+[node name="CustomerPatio2" parent="Customers" instance=ExtResource("10_cust1")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.95, 0.0, 4.75)
+
+[node name="WarmDiningLights" type="Node3D" parent="."]
+
+[node name="SalonLight1" type="OmniLight3D" parent="WarmDiningLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2.4, -1.5)
+light_color = Color(1, 0.8, 0.5, 1)
+light_energy = 0.52
+omni_range = 7.0
+omni_attenuation = 1.4
+
+[node name="SalonLight2" type="OmniLight3D" parent="WarmDiningLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 2.4, 2.0)
+light_color = Color(1, 0.8, 0.5, 1)
+light_energy = 0.48
+omni_range = 7.0
+omni_attenuation = 1.4
