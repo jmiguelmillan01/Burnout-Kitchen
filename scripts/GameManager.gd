@@ -12,14 +12,46 @@ signal order_expired(order: Dictionary)
 signal delivery_failed(reason: String)
 signal food_burnt(world_pos: Vector3)
 signal sfx_requested(sfx_name: String)
+signal music_setting_changed(enabled: bool)
 signal shift_started()
 signal shift_ended(summary: Dictionary)
 
+enum Difficulty {
+	RELAXED,
+	NORMAL,
+	BURNOUT,
+}
+
+const SAVE_PATH: String = "user://burnout_save.cfg"
 const SHIFT_DURATION: float = 120.0
 const MAX_ACTIVE_ORDERS: int = 4
 const ORDER_SPAWN_MIN: float = 10.0
 const ORDER_SPAWN_MAX: float = 12.0
 const ORDER_PATIENCE: float = 35.0
+
+const DIFFICULTY_CONFIG: Dictionary = {
+	Difficulty.RELAXED: {
+		"label": "Tranquilo",
+		"spawn_min": 12.0,
+		"spawn_max": 15.0,
+		"patience_mult": 1.35,
+		"points_mult": 1.0,
+	},
+	Difficulty.NORMAL: {
+		"label": "Normal",
+		"spawn_min": 10.0,
+		"spawn_max": 12.0,
+		"patience_mult": 1.0,
+		"points_mult": 1.0,
+	},
+	Difficulty.BURNOUT: {
+		"label": "¡Burnout!",
+		"spawn_min": 6.5,
+		"spawn_max": 8.5,
+		"patience_mult": 0.8,
+		"points_mult": 1.25,
+	},
+}
 
 const POINTS_DELIVERY_BASE: int = 100
 const POINTS_DELIVERY_MAX_BONUS: int = 50
@@ -28,12 +60,19 @@ const PENALTY_EXPIRED_ORDER: int = -50
 
 var score: int = 0
 var best_score: int = 0
+var best_scores: Dictionary = {
+	Difficulty.RELAXED: 0,
+	Difficulty.NORMAL: 0,
+	Difficulty.BURNOUT: 0,
+}
+var difficulty: Difficulty = Difficulty.NORMAL
 var combo_streak: int = 0
 var best_combo: int = 0
 var time_left: float = SHIFT_DURATION
 var is_shift_active: bool = false
 var master_volume: float = 0.85
 var is_muted: bool = false
+var music_enabled: bool = true
 
 var active_orders: Array[Dictionary] = []
 var orders_delivered: int = 0
@@ -49,6 +88,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	_ensure_input_map()
+	_load_save_data()
 	set_master_volume(master_volume)
 
 
@@ -83,12 +123,13 @@ func _process(delta: float) -> void:
 			play_sfx("error")
 		orders_updated.emit(active_orders)
 
-	# Generación periódica de pedidos (cada 10-12s, máximo 4 activos)
+	# Generación periódica de pedidos según dificultad (máximo 4 activos)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		if active_orders.size() < MAX_ACTIVE_ORDERS:
 			_spawn_order()
-		_spawn_timer = _rng.randf_range(ORDER_SPAWN_MIN, ORDER_SPAWN_MAX)
+		var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
+		_spawn_timer = _rng.randf_range(float(cfg["spawn_min"]), float(cfg["spawn_max"]))
 
 
 func start_shift() -> void:
@@ -111,7 +152,8 @@ func start_shift() -> void:
 
 	# Generar un primer pedido inmediatamente para arrancar el ritmo
 	_spawn_order()
-	_spawn_timer = _rng.randf_range(ORDER_SPAWN_MIN, ORDER_SPAWN_MAX)
+	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
+	_spawn_timer = _rng.randf_range(float(cfg["spawn_min"]), float(cfg["spawn_max"]))
 
 
 func restart_shift() -> void:
@@ -133,11 +175,32 @@ func go_to_main_menu() -> void:
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
 	_apply_audio_settings()
+	_save_data()
 
 
 func set_muted(muted: bool) -> void:
 	is_muted = muted
 	_apply_audio_settings()
+	_save_data()
+
+
+func set_music_enabled(enabled: bool) -> void:
+	music_enabled = enabled
+	music_setting_changed.emit(enabled)
+	_save_data()
+
+
+func set_difficulty(new_diff: Difficulty) -> void:
+	difficulty = new_diff
+	best_score = int(best_scores.get(difficulty, 0))
+
+
+func get_best_score_for(diff: Difficulty) -> int:
+	return int(best_scores.get(diff, 0))
+
+
+func get_difficulty_label() -> String:
+	return String(DIFFICULTY_CONFIG[difficulty]["label"])
 
 
 func _apply_audio_settings() -> void:
@@ -168,7 +231,7 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 
 			combo_streak += 1
 			best_combo = maxi(best_combo, combo_streak)
-			var mult: float = get_combo_multiplier()
+			var mult: float = get_combo_multiplier() * float(DIFFICULTY_CONFIG[difficulty]["points_mult"])
 			var total_points: int = int(round(float(base_pts + time_bonus) * mult))
 
 			active_orders.remove_at(i)
@@ -272,7 +335,8 @@ func _spawn_order() -> void:
 		else:
 			pick = recipe_pool[2]
 
-	var pat: float = float(pick["patience"])
+	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
+	var pat: float = float(pick["patience"]) * float(cfg["patience_mult"])
 	var order: Dictionary = {
 		"id": _next_order_id,
 		"recipe": pick["recipe"],
@@ -294,12 +358,16 @@ func _add_score(delta: int, reason: String) -> void:
 
 func _finish_shift() -> void:
 	is_shift_active = false
-	if score > best_score:
-		best_score = score
+	var prev_best: int = int(best_scores.get(difficulty, 0))
+	if score > prev_best:
+		best_scores[difficulty] = score
+		_save_data()
+	best_score = int(best_scores.get(difficulty, 0))
 	play_sfx("shift_end")
 	var summary: Dictionary = {
 		"score": score,
 		"best_score": best_score,
+		"difficulty_label": get_difficulty_label(),
 		"orders_delivered": orders_delivered,
 		"orders_missed": orders_missed,
 		"items_burnt": items_burnt,
@@ -307,6 +375,30 @@ func _finish_shift() -> void:
 		"best_combo": best_combo,
 	}
 	shift_ended.emit(summary)
+
+
+func _save_data() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("audio", "volume", master_volume)
+	cfg.set_value("audio", "muted", is_muted)
+	cfg.set_value("audio", "music", music_enabled)
+	cfg.set_value("scores", "relaxed", int(best_scores.get(Difficulty.RELAXED, 0)))
+	cfg.set_value("scores", "normal", int(best_scores.get(Difficulty.NORMAL, 0)))
+	cfg.set_value("scores", "burnout", int(best_scores.get(Difficulty.BURNOUT, 0)))
+	cfg.save(SAVE_PATH)
+
+
+func _load_save_data() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	master_volume = float(cfg.get_value("audio", "volume", 0.85))
+	is_muted = bool(cfg.get_value("audio", "muted", false))
+	music_enabled = bool(cfg.get_value("audio", "music", true))
+	best_scores[Difficulty.RELAXED] = int(cfg.get_value("scores", "relaxed", 0))
+	best_scores[Difficulty.NORMAL] = int(cfg.get_value("scores", "normal", 0))
+	best_scores[Difficulty.BURNOUT] = int(cfg.get_value("scores", "burnout", 0))
+	best_score = int(best_scores.get(difficulty, 0))
 
 
 func _ensure_input_map() -> void:

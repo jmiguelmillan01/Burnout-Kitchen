@@ -448,7 +448,55 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_board")
 
 [node name="BoardVBox" type="VBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 11
+
+[node name="DifficultyRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DiffRelaxedBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+text = "Tranquilo"
+
+[node name="DiffNormalBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+text = "Normal"
+
+[node name="DiffBurnoutBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.55, 0.12, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+text = "¡Burnout!"
+
+[node name="RecordLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.25, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "🏆 Récord (Normal): 0 PTS"
+horizontal_alignment = 1
 
 [node name="PlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 custom_minimum_size = Vector2(0, 62)
@@ -763,6 +811,13 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
 theme_override_font_sizes/font_size = 18
 text = "Silenciar todo el audio"
+
+[node name="MusicCheck" type="CheckButton" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
+layout_mode = 2
+button_pressed = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
+theme_override_font_sizes/font_size = 18
+text = "Música de fondo"
 
 [node name="FullscreenCheck" type="CheckButton" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
 layout_mode = 2

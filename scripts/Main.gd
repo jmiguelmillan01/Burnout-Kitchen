@@ -24,7 +24,9 @@ const SFX_STREAMS: Dictionary = {
 	"trash": preload("res://assets/audio/trash.wav"),
 	"shift_end": preload("res://assets/audio/shift_end.wav"),
 	"dash": preload("res://assets/audio/dash.wav"),
+	"tick": preload("res://assets/audio/tick.wav"),
 }
+const MUSIC_STREAM: AudioStream = preload("res://assets/audio/music_kitchen.wav")
 
 var _camera_mode: CameraMode = CameraMode.ISOMETRIC_DYNAMIC
 var _camera_zoom: float = 1.0
@@ -34,6 +36,8 @@ var _camera_time: float = 0.0
 var _shake_intensity: float = 0.0
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_index: int = 0
+var _music_player: AudioStreamPlayer = null
+var _last_tick_second: int = -1
 var _stations: Array[Station] = []
 
 @onready var camera: Camera3D = $Camera3D
@@ -56,11 +60,20 @@ func _ready() -> void:
 		add_child(asp)
 		_sfx_players.append(asp)
 
+	_music_player = AudioStreamPlayer.new()
+	_music_player.stream = MUSIC_STREAM
+	_music_player.volume_db = -11.0
+	add_child(_music_player)
+	_music_player.finished.connect(_on_music_finished)
+
 	player.held_item_changed.connect(hud.set_held_item)
 	hud.camera_cycle_requested.connect(cycle_camera_mode)
 	hud.set_camera_mode_text(CAMERA_MODE_NAMES[_camera_mode])
 
 	GameManager.sfx_requested.connect(_on_sfx_requested)
+	GameManager.music_setting_changed.connect(_on_music_setting_changed)
+	GameManager.time_changed.connect(_on_time_changed_audio)
+	GameManager.shift_ended.connect(_on_shift_ended_audio)
 	GameManager.food_burnt.connect(_on_food_burnt)
 	GameManager.order_expired.connect(_on_order_expired)
 	GameManager.delivery_failed.connect(_on_delivery_failed)
@@ -68,6 +81,8 @@ func _ready() -> void:
 	GameManager.delivery_celebrated.connect(_spawn_delivery_confetti)
 
 	GameManager.start_shift()
+	if GameManager.music_enabled:
+		_music_player.play()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -314,6 +329,37 @@ func _on_order_expired(_order: Dictionary) -> void:
 
 func _on_delivery_failed(_reason: String) -> void:
 	_shake_intensity = maxf(_shake_intensity, 0.13)
+
+
+func _on_music_finished() -> void:
+	if GameManager.music_enabled and GameManager.is_shift_active and _music_player != null:
+		_music_player.play()
+
+
+func _on_music_setting_changed(enabled: bool) -> void:
+	if _music_player == null:
+		return
+	if enabled and GameManager.is_shift_active:
+		if not _music_player.playing:
+			_music_player.play()
+	else:
+		_music_player.stop()
+
+
+func _on_time_changed_audio(time_left: float) -> void:
+	if _music_player != null:
+		var target_pitch: float = 1.12 if time_left <= 15.0 else 1.0
+		_music_player.pitch_scale = lerpf(_music_player.pitch_scale, target_pitch, 0.08)
+
+	var sec: int = int(ceil(time_left))
+	if sec <= 10 and sec > 0 and sec != _last_tick_second:
+		_last_tick_second = sec
+		_on_sfx_requested("tick")
+
+
+func _on_shift_ended_audio(_summary: Dictionary) -> void:
+	if _music_player != null:
+		_music_player.stop()
 
 
 func _spawn_floating_text(world_pos: Vector3, text: String, color: Color) -> void:

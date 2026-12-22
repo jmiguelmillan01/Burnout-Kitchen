@@ -12,6 +12,10 @@ var _cam_base_pos: Vector3 = Vector3.ZERO
 @onready var hero_burger: FoodItem = $Diorama/HeroBurger
 @onready var title_box: Control = $MenuCanvas/Root/LeftColumn/TitleBox
 @onready var play_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/PlayButton
+@onready var diff_relaxed_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffRelaxedBtn
+@onready var diff_normal_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffNormalBtn
+@onready var diff_burnout_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffBurnoutBtn
+@onready var record_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/RecordLabel
 @onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/HowToPlayButton
 @onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/OptionsButton
 @onready var quit_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuitButton
@@ -24,6 +28,7 @@ var _cam_base_pos: Vector3 = Vector3.ZERO
 @onready var volume_slider: HSlider = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/VolumeRow/VolumeSlider
 @onready var volume_value_label: Label = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/VolumeRow/VolumeValueLabel
 @onready var mute_check: CheckButton = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/MuteCheck
+@onready var music_check: CheckButton = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/MusicCheck
 @onready var fullscreen_check: CheckButton = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/FullscreenCheck
 @onready var test_sound_btn: Button = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/TestSoundButton
 @onready var options_close_btn: Button = $MenuCanvas/Root/OptionsOverlay/Center/Card/VBox/CloseOptionsButton
@@ -45,11 +50,16 @@ func _ready() -> void:
 	volume_slider.value = GameManager.master_volume * 100.0
 	volume_value_label.text = "%d%%" % int(round(GameManager.master_volume * 100.0))
 	mute_check.button_pressed = GameManager.is_muted
+	music_check.button_pressed = GameManager.music_enabled
 	fullscreen_check.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	_update_mute_button_text()
+	_refresh_difficulty_ui()
 
 	# Conectar botones principales
 	play_button.pressed.connect(_on_play_pressed)
+	diff_relaxed_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.RELAXED))
+	diff_normal_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.NORMAL))
+	diff_burnout_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.BURNOUT))
 	how_to_button.pressed.connect(_on_how_to_pressed)
 	options_button.pressed.connect(_on_options_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
@@ -60,6 +70,7 @@ func _ready() -> void:
 	options_close_btn.pressed.connect(_on_close_modals)
 	volume_slider.value_changed.connect(_on_volume_changed)
 	mute_check.toggled.connect(_on_mute_toggled)
+	music_check.toggled.connect(_on_music_toggled)
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	test_sound_btn.pressed.connect(_on_test_sound_pressed)
 
@@ -137,6 +148,25 @@ func _on_volume_changed(val: float) -> void:
 func _on_mute_toggled(toggled_on: bool) -> void:
 	GameManager.set_muted(toggled_on)
 	_update_mute_button_text()
+
+
+func _on_music_toggled(toggled_on: bool) -> void:
+	_play_click()
+	GameManager.set_music_enabled(toggled_on)
+
+
+func _on_select_difficulty(diff: GameManager.Difficulty) -> void:
+	_play_click()
+	GameManager.set_difficulty(diff)
+	_refresh_difficulty_ui()
+
+
+func _refresh_difficulty_ui() -> void:
+	diff_relaxed_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.RELAXED
+	diff_normal_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.NORMAL
+	diff_burnout_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.BURNOUT
+	var best: int = GameManager.get_best_score_for(GameManager.difficulty)
+	record_label.text = "🏆 Récord (%s): %d PTS" % [GameManager.get_difficulty_label(), best]
 
 
 func _on_fullscreen_toggled(toggled_on: bool) -> void:
