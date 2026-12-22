@@ -12,25 +12,31 @@ var _cam_base_pos: Vector3 = Vector3.ZERO
 @onready var hero_burger: FoodItem = $Diorama/HeroBurger
 @onready var title_box: Control = $MenuCanvas/Root/LeftColumn/TitleBox
 @onready var play_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/PlayButton
-@onready var lvl_1_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl1Btn
-@onready var lvl_2_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl2Btn
-@onready var lvl_3_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl3Btn
-@onready var lvl_4_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl4Btn
-@onready var level_desc_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelDescLabel
-@onready var mode_classic_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeClassicBtn
-@onready var mode_survival_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeSurvivalBtn
-@onready var mode_rush_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeRushBtn
-@onready var mode_chaos_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeChaosBtn
-@onready var mode_zen_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeZenBtn
-@onready var mode_desc_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModeDescLabel
-@onready var diff_relaxed_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffRelaxedBtn
-@onready var diff_normal_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffNormalBtn
-@onready var diff_burnout_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffBurnoutBtn
-@onready var record_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/RecordLabel
-@onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow/HowToPlayButton
-@onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow/OptionsButton
+@onready var quick_summary_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuickSummaryPill/QuickSummaryLabel
+@onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/HowToPlayButton
+@onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/OptionsButton
 @onready var quit_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuitButton
 @onready var mute_button: Button = $MenuCanvas/Root/MuteButton
+
+# Pantalla dedicada de selección de partida (Restaurante + Modo + Dificultad)
+@onready var play_setup_overlay: ColorRect = $MenuCanvas/Root/PlaySetupOverlay
+@onready var lvl_1_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/LevelsRow/Lvl1Btn
+@onready var lvl_2_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/LevelsRow/Lvl2Btn
+@onready var lvl_3_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/LevelsRow/Lvl3Btn
+@onready var lvl_4_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/LevelsRow/Lvl4Btn
+@onready var level_desc_label: Label = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/LevelDescLabel
+@onready var mode_classic_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModesRow/ModeClassicBtn
+@onready var mode_survival_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModesRow/ModeSurvivalBtn
+@onready var mode_rush_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModesRow/ModeRushBtn
+@onready var mode_chaos_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModesRow/ModeChaosBtn
+@onready var mode_zen_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModesRow/ModeZenBtn
+@onready var mode_desc_label: Label = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ModeDescLabel
+@onready var diff_relaxed_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/DifficultyRow/DiffRelaxedBtn
+@onready var diff_normal_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/DifficultyRow/DiffNormalBtn
+@onready var diff_burnout_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/DifficultyRow/DiffBurnoutBtn
+@onready var record_label: Label = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/RecordPill/RecordLabel
+@onready var back_setup_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ActionsRow/BackFromSetupButton
+@onready var start_shift_btn: Button = $MenuCanvas/Root/PlaySetupOverlay/Center/Card/VBox/ActionsRow/StartShiftButton
 
 @onready var how_to_overlay: ColorRect = $MenuCanvas/Root/HowToPlayOverlay
 @onready var how_to_close_btn: Button = $MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox/CloseHowToButton
@@ -54,6 +60,7 @@ func _ready() -> void:
 	# Configurar la hamburguesa heroica del escaparate
 	hero_burger.setup(FoodItem.ItemType.BURGER_DELUXE, FoodItem.CookState.COOKED)
 
+	play_setup_overlay.visible = false
 	how_to_overlay.visible = false
 	options_overlay.visible = false
 
@@ -86,6 +93,8 @@ func _ready() -> void:
 	mute_button.pressed.connect(_on_quick_mute_pressed)
 
 	# Conectar modales
+	back_setup_btn.pressed.connect(_on_close_modals)
+	start_shift_btn.pressed.connect(_on_start_shift_pressed)
 	how_to_close_btn.pressed.connect(_on_close_modals)
 	options_close_btn.pressed.connect(_on_close_modals)
 	volume_slider.value_changed.connect(_on_volume_changed)
@@ -115,18 +124,28 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if how_to_overlay.visible or options_overlay.visible:
+		if play_setup_overlay.visible or how_to_overlay.visible or options_overlay.visible:
 			_on_close_modals()
 			get_viewport().set_input_as_handled()
 
 
 func _on_play_pressed() -> void:
+	_play_click()
+	how_to_overlay.visible = false
+	options_overlay.visible = false
+	play_setup_overlay.visible = true
+	_refresh_difficulty_ui()
+	start_shift_btn.grab_focus()
+
+
+func _on_start_shift_pressed() -> void:
 	_play_bell()
 	GameManager.start_game_scene()
 
 
 func _on_how_to_pressed() -> void:
 	_play_click()
+	play_setup_overlay.visible = false
 	options_overlay.visible = false
 	how_to_overlay.visible = true
 	how_to_close_btn.grab_focus()
@@ -134,6 +153,7 @@ func _on_how_to_pressed() -> void:
 
 func _on_options_pressed() -> void:
 	_play_click()
+	play_setup_overlay.visible = false
 	how_to_overlay.visible = false
 	options_overlay.visible = true
 	options_close_btn.grab_focus()
@@ -146,6 +166,7 @@ func _on_quit_pressed() -> void:
 
 func _on_close_modals() -> void:
 	_play_click()
+	play_setup_overlay.visible = false
 	how_to_overlay.visible = false
 	options_overlay.visible = false
 	play_button.grab_focus()
@@ -210,11 +231,12 @@ func _refresh_difficulty_ui() -> void:
 	var m_info: Dictionary = GameManager.get_mode_info()
 	var best: int = GameManager.get_best_score_for_mode_and_level(GameManager.current_mode, GameManager.current_level)
 	level_desc_label.text = "%s — %s" % [String(lvl["name"]), String(lvl["subtitle"])]
-	mode_desc_label.text = "%s %s" % [String(m_info["icon"]), String(m_info["subtitle"])]
+	mode_desc_label.text = "%s  %s" % [String(m_info["icon"]), String(m_info["subtitle"])]
+	quick_summary_label.text = "%s  •  %s  •  %s" % [String(lvl["name"]), String(m_info["name"]), GameManager.get_difficulty_label()]
 	if GameManager.current_mode == GameManager.GameMode.ZEN:
-		record_label.text = "🌿 Modo Práctica Libre en %s" % String(lvl["name"])
+		record_label.text = "∞ Modo Práctica Libre en %s" % String(lvl["name"])
 	else:
-		record_label.text = "🏆 Récord %s (%s): %d PTS" % [String(m_info["name"]), String(lvl["name"]), best]
+		record_label.text = "★ Récord %s (%s): %d PTS" % [String(m_info["name"]), String(lvl["name"]), best]
 
 
 func _on_fullscreen_toggled(toggled_on: bool) -> void:

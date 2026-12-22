@@ -36,17 +36,17 @@ enum GameMode {
 const MODE_CONFIG: Dictionary = {
 	GameMode.CLASSIC: {
 		"name": "Clásico",
-		"icon": "🍳",
+		"icon": "★",
 		"subtitle": "Turno de 2:00 min — Suma puntos y consigue 3 estrellas",
 	},
 	GameMode.SURVIVAL: {
 		"name": "Infinito",
-		"icon": "❤️",
+		"icon": "♥",
 		"subtitle": "3 vidas y oleadas cada vez más rápidas sin límite de tiempo",
 	},
 	GameMode.TIME_ATTACK: {
 		"name": "Rush",
-		"icon": "⏱️",
+		"icon": "⏱",
 		"subtitle": "Empiezas con 45s — Cada entrega suma +8s (+16s VIP)",
 	},
 	GameMode.CHAOS: {
@@ -56,7 +56,7 @@ const MODE_CONFIG: Dictionary = {
 	},
 	GameMode.ZEN: {
 		"name": "Zen",
-		"icon": "🌿",
+		"icon": "∞",
 		"subtitle": "Sin reloj, sin quemados y sin penalizaciones — Practica a tu ritmo",
 	},
 }
