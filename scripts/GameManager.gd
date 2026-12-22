@@ -236,6 +236,7 @@ func _ensure_input_map() -> void:
 		"interact": [KEY_E, KEY_SPACE],
 		"pause": [KEY_ESCAPE, KEY_P],
 		"switch_camera": [KEY_C, KEY_TAB],
+		"dash": [KEY_SHIFT],
 	}
 	for action_name: String in bindings.keys():
 		if not InputMap.has_action(action_name):
@@ -251,6 +252,7 @@ func _ensure_input_map() -> void:
 	var mouse_bindings: Dictionary = {
 		"pick_up": MOUSE_BUTTON_LEFT,
 		"place_down": MOUSE_BUTTON_RIGHT,
+		"dash": MOUSE_BUTTON_RIGHT,
 	}
 	for action_name: String in mouse_bindings.keys():
 		if not InputMap.has_action(action_name):

@@ -23,6 +23,7 @@ const SFX_STREAMS: Dictionary = {
 	"pickup": preload("res://assets/audio/pickup.wav"),
 	"trash": preload("res://assets/audio/trash.wav"),
 	"shift_end": preload("res://assets/audio/shift_end.wav"),
+	"dash": preload("res://assets/audio/dash.wav"),
 }
 
 var _camera_mode: CameraMode = CameraMode.ISOMETRIC_DYNAMIC

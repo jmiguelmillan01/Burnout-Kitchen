@@ -5,12 +5,18 @@ extends CharacterBody3D
 signal held_item_changed(item_label: String, icon_key: String)
 
 @export var move_speed: float = 5.6
+@export var dash_speed: float = 12.4
+@export var dash_duration: float = 0.2
+@export var dash_cooldown: float = 0.72
 @export var acceleration: float = 34.0
 @export var turn_speed: float = 16.0
 
 var held_item: FoodItem = null
 var targeted_station: Station = null
 
+var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+var _dash_dir: Vector3 = Vector3.ZERO
 var _anim_time: float = 0.0
 var _idle_time: float = 0.0
 var _hat_vel: Vector2 = Vector2.ZERO
@@ -60,24 +66,32 @@ func _physics_process(delta: float) -> void:
 	if move_dir.length() > 1.0:
 		move_dir = move_dir.normalized()
 
-	var target_vx: float = move_dir.x * move_speed
-	var target_vz: float = move_dir.z * move_speed
-	velocity.x = move_toward(velocity.x, target_vx, acceleration * delta)
-	velocity.z = move_toward(velocity.z, target_vz, acceleration * delta)
+	_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
+	if _dash_timer > 0.0:
+		_dash_timer = maxf(0.0, _dash_timer - delta)
+		velocity.x = _dash_dir.x * dash_speed
+		velocity.z = _dash_dir.z * dash_speed
+	else:
+		var target_vx: float = move_dir.x * move_speed
+		var target_vz: float = move_dir.z * move_speed
+		velocity.x = move_toward(velocity.x, target_vx, acceleration * delta)
+		velocity.z = move_toward(velocity.z, target_vz, acceleration * delta)
 
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	else:
 		velocity.y = 0.0
 
-	if move_dir.length_squared() > 0.01:
-		var target_angle: float = atan2(-move_dir.x, -move_dir.z)
+	var face_dir: Vector3 = _dash_dir if _dash_timer > 0.0 else move_dir
+	if face_dir.length_squared() > 0.01:
+		var target_angle: float = atan2(-face_dir.x, -face_dir.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, clampf(turn_speed * delta, 0.0, 1.0))
 
 	move_and_slide()
 
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
-	foot_dust.emitting = horiz_speed > 2.2
+	foot_dust.emitting = horiz_speed > 2.0 or _dash_timer > 0.0
+	foot_dust.amount = 18 if _dash_timer > 0.0 else 10
 	_animate_chef(delta, horiz_speed)
 	_update_station_target()
 	_prev_vel = velocity
@@ -85,6 +99,10 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not GameManager.is_shift_active:
+		return
+	if event.is_action_pressed("dash") and _dash_cooldown_timer <= 0.0:
+		_trigger_dash()
+		get_viewport().set_input_as_handled()
 		return
 	if targeted_station == null:
 		return
@@ -96,6 +114,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		_play_action_lunge()
 		if is_instance_valid(targeted_station):
 			targeted_station.update_action_hint(self)
+
+
+func _trigger_dash() -> void:
+	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dir: Vector3 = _get_camera_relative_dir(input_vec)
+	if dir.length_squared() < 0.01:
+		dir = -global_transform.basis.z
+		dir.y = 0.0
+	_dash_dir = dir.normalized()
+	_dash_timer = dash_duration
+	_dash_cooldown_timer = dash_cooldown
+	GameManager.play_sfx("dash")
+	visuals.scale = Vector3(0.84, 0.92, 1.24)
+	var tw: Tween = create_tween()
+	tw.set_trans(Tween.TRANS_BACK)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(visuals, "scale", Vector3.ONE, 0.24)
 
 
 func pick_up_item(item: FoodItem) -> void:

@@ -539,7 +539,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_controls_badge")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.97, 0.93, 0.85, 0.96)
 theme_override_font_sizes/font_size = 15
-text = "WASD: Mover  •  Clic Izq: Coger / Dejar  •  C: Cámara  •  Rueda: Zoom  •  ESC: Pausa"
+text = "WASD: Mover  •  Clic Izq: Coger/Dejar  •  Clic Der/Shift: Dash  •  C: Cámara  •  ESC: Pausa"
 horizontal_alignment = 1
 
 [node name="PauseOverlay" type="ColorRect" parent="RootControl"]
