@@ -476,11 +476,15 @@ size_flags_horizontal = 3
 toggle_mode = true
 button_pressed = true
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
 text = "1. Food Truck"
 
 [node name="Lvl2Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
@@ -488,11 +492,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
 text = "2. Burger & Fries"
 
 [node name="Lvl3Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
@@ -500,11 +508,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
 text = "3. Pizzería"
 
 [node name="Lvl4Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
@@ -512,11 +524,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
 text = "4. Gran Bistró"
 
 [node name="LevelDescLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
@@ -535,11 +551,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 theme_override_colors/font_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.28, 0.16, 0.08, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_green_hover")
 text = "Tranquilo"
 
 [node name="DiffNormalBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow"]
@@ -548,11 +568,15 @@ size_flags_horizontal = 3
 toggle_mode = true
 button_pressed = true
 theme_override_colors/font_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.28, 0.16, 0.08, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_green_hover")
 text = "Normal"
 
 [node name="DiffBurnoutBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow"]
@@ -560,11 +584,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true
 theme_override_colors/font_color = Color(0.55, 0.12, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.45, 0.08, 0.04, 1)
+theme_override_colors/font_focus_color = Color(0.55, 0.12, 0.06, 1)
 theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
 text = "¡Burnout!"
 
 [node name="RecordLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
@@ -816,10 +844,13 @@ custom_minimum_size = Vector2(220, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_green_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_green_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_green_hover")
 text = "¡ENTENDIDO!"
 
 [node name="OptionsOverlay" type="ColorRect" parent="MenuCanvas/Root"]
@@ -884,31 +915,62 @@ horizontal_alignment = 2
 
 [node name="MuteCheck" type="CheckButton" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
+theme_override_colors/font_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_focus_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.08, 0.03, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.16, 0.08, 0.03, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/focus = SubResource("StyleBoxFlat_step_pill")
 text = "Silenciar todo el audio"
 
 [node name="MusicCheck" type="CheckButton" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
 layout_mode = 2
 button_pressed = true
-theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
+theme_override_colors/font_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_focus_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.08, 0.03, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.16, 0.08, 0.03, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/focus = SubResource("StyleBoxFlat_step_pill")
 text = "Música de fondo"
 
 [node name="FullscreenCheck" type="CheckButton" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.26, 0.14, 0.07, 1)
+theme_override_colors/font_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_focus_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(0.24, 0.13, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.08, 0.03, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.16, 0.08, 0.03, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_step_pill")
+theme_override_styles/focus = SubResource("StyleBoxFlat_step_pill")
 text = "Pantalla completa"
 
 [node name="TestSoundButton" type="Button" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(0.18, 0.09, 0.03, 1)
 theme_override_font_sizes/font_size = 18
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
 text = "🔔  Probar sonido"
 
 [node name="CloseOptionsButton" type="Button" parent="MenuCanvas/Root/OptionsOverlay/Center/Card/VBox"]
@@ -916,10 +978,13 @@ custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_green_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_green_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_green_hover")
 text = "VOLVER"
 
 [node name="SfxPlayer" type="AudioStreamPlayer" parent="."]
