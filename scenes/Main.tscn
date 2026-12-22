@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="2_player"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/decor_door.glb" id="14_door"]
 [ext_resource type="PackedScene" path="res://assets/models/decor_condiments.glb" id="15_condiments"]
 [ext_resource type="PackedScene" path="res://scenes/RestaurantEnvironment.tscn" id="16_restaurant"]
+[ext_resource type="PackedScene" path="res://scenes/CityEnvironment.tscn" id="17_city"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.32, 0.34, 0.37, 1)
@@ -28,7 +29,7 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_kitchen"]
 background_mode = 1
-background_color = Color(0.28, 0.3, 0.33, 1)
+background_color = Color(0.32, 0.28, 0.25, 1)
 sky = SubResource("Sky_env")
 ambient_light_source = 2
 ambient_light_color = Color(0.88, 0.78, 0.68, 1)
@@ -168,6 +169,8 @@ transform = Transform3D(0.75784, 0.40695, -0.50997, 0, 0.78163, 0.62373, 0.65244
 fov = 38.0
 
 [node name="RestaurantEnvironment" parent="." instance=ExtResource("16_restaurant")]
+
+[node name="CityEnvironment" parent="." instance=ExtResource("17_city")]
 
 [node name="KitchenFloor" type="StaticBody3D" parent="."]
 collision_layer = 1

@@ -1,0 +1,298 @@
+[gd_scene load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://scripts/CityEnvironment.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/textures/city_sidewalk.jpg" id="2_sidewalk"]
+[ext_resource type="Texture2D" path="res://assets/textures/city_road_asphalt.jpg" id="3_road"]
+[ext_resource type="Texture2D" path="res://assets/textures/city_park_grass.jpg" id="4_grass"]
+[ext_resource type="PackedScene" path="res://assets/models/city_building_bakery.glb" id="5_bakery"]
+[ext_resource type="PackedScene" path="res://assets/models/city_building_apartments.glb" id="6_apartments"]
+[ext_resource type="PackedScene" path="res://assets/models/city_building_bookstore.glb" id="7_bookstore"]
+[ext_resource type="PackedScene" path="res://assets/models/city_building_clock.glb" id="8_clock"]
+[ext_resource type="PackedScene" path="res://assets/models/city_streetlamp.glb" id="9_lamp"]
+[ext_resource type="PackedScene" path="res://assets/models/city_traffic_light.glb" id="10_tlight"]
+[ext_resource type="PackedScene" path="res://assets/models/city_bus_stop.glb" id="11_busstop"]
+[ext_resource type="PackedScene" path="res://assets/models/city_bench.glb" id="12_bench"]
+[ext_resource type="PackedScene" path="res://assets/models/city_kiosk.glb" id="13_kiosk"]
+[ext_resource type="PackedScene" path="res://assets/models/city_hydrant.glb" id="14_hydrant"]
+[ext_resource type="PackedScene" path="res://assets/models/city_mailbox.glb" id="15_mailbox"]
+[ext_resource type="PackedScene" path="res://assets/models/city_tree_green.glb" id="16_tree_g"]
+[ext_resource type="PackedScene" path="res://assets/models/city_tree_autumn.glb" id="17_tree_a"]
+[ext_resource type="PackedScene" path="res://assets/models/city_hedge.glb" id="18_hedge"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sidewalk"]
+albedo_color = Color(0.84, 0.80, 0.74, 1)
+albedo_texture = ExtResource("2_sidewalk")
+roughness = 0.9
+specular_mode = 2
+uv1_scale = Vector3(18.0, 18.0, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_city_ground"]
+material = SubResource("StandardMaterial3D_sidewalk")
+size = Vector2(90, 90)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_road"]
+albedo_color = Color(0.84, 0.82, 0.80, 1)
+albedo_texture = ExtResource("3_road")
+roughness = 0.88
+specular_mode = 2
+uv1_scale = Vector3(1.0, 10.5, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_road_ew"]
+material = SubResource("StandardMaterial3D_road")
+size = Vector2(5.2, 66.0)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_road_ns"]
+material = SubResource("StandardMaterial3D_road")
+size = Vector2(5.2, 62.0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_asphalt_plain"]
+albedo_color = Color(0.24, 0.23, 0.23, 1)
+roughness = 0.92
+specular_mode = 2
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_intersection"]
+material = SubResource("StandardMaterial3D_asphalt_plain")
+size = Vector2(5.4, 5.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crosswalk"]
+albedo_color = Color(0.92, 0.89, 0.82, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_zebra"]
+material = SubResource("StandardMaterial3D_crosswalk")
+size = Vector3(0.42, 0.015, 1.35)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_grass"]
+albedo_color = Color(0.82, 0.84, 0.76, 1)
+albedo_texture = ExtResource("4_grass")
+roughness = 0.92
+specular_mode = 2
+uv1_scale = Vector3(6.5, 3.0, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_park_south"]
+material = SubResource("StandardMaterial3D_grass")
+size = Vector2(36.0, 14.0)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_park_sw"]
+material = SubResource("StandardMaterial3D_grass")
+size = Vector2(18.0, 18.0)
+
+[node name="CityEnvironment" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="GroundAndRoads" type="Node3D" parent="."]
+
+[node name="CitySidewalkGround" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, -0.028, 2.0)
+mesh = SubResource("PlaneMesh_city_ground")
+
+[node name="SouthAvenue" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.0, -0.016, 11.3)
+mesh = SubResource("PlaneMesh_road_ew")
+
+[node name="WestStreet" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.75, -0.018, 2.0)
+mesh = SubResource("PlaneMesh_road_ns")
+
+[node name="IntersectionPatch" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.75, -0.012, 11.3)
+mesh = SubResource("PlaneMesh_intersection")
+
+[node name="ParkLawnSouth" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, -0.014, 22.5)
+mesh = SubResource("PlaneMesh_park_south")
+
+[node name="ParkLawnSW" type="MeshInstance3D" parent="GroundAndRoads"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, -0.014, 16.0)
+mesh = SubResource("PlaneMesh_park_sw")
+
+[node name="Crosswalks" type="Node3D" parent="GroundAndRoads"]
+
+[node name="Zebra_E1" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.45, -0.008, 9.5)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_E2" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.45, -0.008, 10.4)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_E3" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.45, -0.008, 11.3)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_E4" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.45, -0.008, 12.2)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_E5" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.45, -0.008, 13.1)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_N1" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.55, -0.008, 8.0)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_N2" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.65, -0.008, 8.0)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_N3" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.75, -0.008, 8.0)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_N4" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.85, -0.008, 8.0)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Zebra_N5" type="MeshInstance3D" parent="GroundAndRoads/Crosswalks"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.95, -0.008, 8.0)
+mesh = SubResource("BoxMesh_zebra")
+
+[node name="Buildings" type="Node3D" parent="."]
+
+[node name="Bldg_Apartments_NW" parent="Buildings" instance=ExtResource("6_apartments")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.0, -6.4)
+
+[node name="Bldg_Bakery_N" parent="Buildings" instance=ExtResource("5_bakery")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.0, -6.3)
+
+[node name="Bldg_Bookstore_NE" parent="Buildings" instance=ExtResource("7_bookstore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 0.0, -6.3)
+
+[node name="Bldg_Clock_FarNE" parent="Buildings" instance=ExtResource("8_clock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.2, 0.0, -6.4)
+
+[node name="Bldg_Bakery_E" parent="Buildings" instance=ExtResource("5_bakery")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.2, 0.0, -0.5)
+
+[node name="Bldg_Apartments_SE" parent="Buildings" instance=ExtResource("6_apartments")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 13.3, 0.0, 4.4)
+
+[node name="Bldg_Bookstore_FarE" parent="Buildings" instance=ExtResource("7_bookstore")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0.0, -6.2)
+
+[node name="Bldg_Bookstore_W" parent="Buildings" instance=ExtResource("7_bookstore")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.4, 0.0, -6.2)
+
+[node name="Bldg_Clock_W" parent="Buildings" instance=ExtResource("8_clock")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -16.6, 0.0, -1.0)
+
+[node name="Bldg_Bakery_FarW" parent="Buildings" instance=ExtResource("5_bakery")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 0.0, -11.4)
+
+[node name="Bldg_Apartments_FarN" parent="Buildings" instance=ExtResource("6_apartments")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.0, -12.0)
+
+[node name="Bldg_Clock_FarN" parent="Buildings" instance=ExtResource("8_clock")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0.0, -12.2)
+
+[node name="TrafficLights" type="Node3D" parent="."]
+
+[node name="TrafficLight_EW" parent="TrafficLights" instance=ExtResource("10_tlight")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.8, 0.0, 8.45)
+
+[node name="TrafficLight_NS" parent="TrafficLights" instance=ExtResource("10_tlight")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.7, 0.0, 14.2)
+
+[node name="StreetProps" type="Node3D" parent="."]
+
+[node name="BusStop" parent="StreetProps" instance=ExtResource("11_busstop")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0.0, 15.2)
+
+[node name="KioskWest" parent="StreetProps" instance=ExtResource("13_kiosk")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.2, 0.0, 4.4)
+
+[node name="BenchSouth1" parent="StreetProps" instance=ExtResource("12_bench")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.0, 0.0, 15.6)
+
+[node name="BenchSouth2" parent="StreetProps" instance=ExtResource("12_bench")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 7.2, 0.0, 15.6)
+
+[node name="BenchWest" parent="StreetProps" instance=ExtResource("12_bench")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.1, 0.0, 1.8)
+
+[node name="HydrantSW" parent="StreetProps" instance=ExtResource("14_hydrant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.85, 0.0, 6.8)
+
+[node name="HydrantSE" parent="StreetProps" instance=ExtResource("14_hydrant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0.0, 8.45)
+
+[node name="MailboxFront" parent="StreetProps" instance=ExtResource("15_mailbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.9, 0.0, 8.45)
+
+[node name="MailboxWest" parent="StreetProps" instance=ExtResource("15_mailbox")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.85, 0.0, -2.6)
+
+[node name="Lamp_W1" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.85, 0.0, 1.6)
+
+[node name="Lamp_W2" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.85, 0.0, -4.0)
+
+[node name="Lamp_S1" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.0, 8.45)
+
+[node name="Lamp_S2" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.0, 8.45)
+
+[node name="Lamp_S3" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0.0, 8.45)
+
+[node name="Lamp_OppS1" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -5.2, 0.0, 14.3)
+
+[node name="Lamp_OppS2" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.4, 0.0, 14.3)
+
+[node name="Lamp_OppW1" parent="StreetProps" instance=ExtResource("9_lamp")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -13.7, 0.0, 3.2)
+
+[node name="Tree_NW" parent="StreetProps" instance=ExtResource("16_tree_g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 0.0, -5.2)
+
+[node name="Tree_NE" parent="StreetProps" instance=ExtResource("17_tree_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 0.0, -3.7)
+
+[node name="Tree_W1" parent="StreetProps" instance=ExtResource("17_tree_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.8, 0.0, 7.2)
+
+[node name="Tree_S1" parent="StreetProps" instance=ExtResource("16_tree_g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0.0, 16.4)
+
+[node name="Tree_S2" parent="StreetProps" instance=ExtResource("17_tree_a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0.0, 16.4)
+
+[node name="Tree_S3" parent="StreetProps" instance=ExtResource("16_tree_g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0.0, 16.4)
+
+[node name="Tree_SW" parent="StreetProps" instance=ExtResource("16_tree_g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6, 0.0, 15.8)
+
+[node name="Hedge_S1" parent="StreetProps" instance=ExtResource("18_hedge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.0, 16.2)
+
+[node name="Hedge_S2" parent="StreetProps" instance=ExtResource("18_hedge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0.0, 16.2)
+
+[node name="Hedge_SW" parent="StreetProps" instance=ExtResource("18_hedge")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.0, 0.0, 10.2)
+
+[node name="DynamicVehicles" type="Node3D" parent="."]
+
+[node name="DynamicPedestrians" type="Node3D" parent="."]
+
+[node name="StreetWarmLights" type="Node3D" parent="."]
+
+[node name="CornerGlow1" type="OmniLight3D" parent="StreetWarmLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 3.2, 7.6)
+light_color = Color(1, 0.82, 0.52, 1)
+light_energy = 0.45
+omni_range = 9.0
+omni_attenuation = 1.4
+
+[node name="CornerGlow2" type="OmniLight3D" parent="StreetWarmLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 3.2, 7.6)
+light_color = Color(1, 0.82, 0.52, 1)
+light_energy = 0.45
+omni_range = 9.0
+omni_attenuation = 1.4
