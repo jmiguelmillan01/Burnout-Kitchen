@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 
 	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
 	foot_dust.emitting = horiz_speed > 2.0 or _dash_timer > 0.0
-	foot_dust.amount = 18 if _dash_timer > 0.0 else 10
+	foot_dust.amount_ratio = 1.0 if _dash_timer > 0.0 else 0.55
 	_animate_chef(delta, horiz_speed)
 	_update_station_target()
 	_prev_vel = velocity

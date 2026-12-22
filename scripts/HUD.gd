@@ -253,7 +253,7 @@ func _on_delivery_failed(reason: String) -> void:
 
 
 func _on_food_burnt(_world_pos: Vector3) -> void:
-	_show_toast("¡Se quemó la carne! Tírala a la basura.", Color(1.0, 0.56, 0.18, 1.0))
+	_show_toast("¡Se quemó la comida! Tírala a la basura.", Color(1.0, 0.56, 0.18, 1.0))
 
 
 func _on_shift_ended(summary: Dictionary) -> void:
@@ -271,7 +271,9 @@ func _on_shift_ended(summary: Dictionary) -> void:
 	delivered_value.text = "%d" % int(summary["orders_delivered"])
 	missed_value.text = "%d" % int(summary["orders_missed"])
 	burnt_value.text = "%d" % int(summary["items_burnt"])
-	best_score_label.text = "Récord de sesión: %d PTS" % int(summary["best_score"])
+	var lvl_name: String = String(summary.get("level_name", "Cocina"))
+	var streak_best: int = int(summary.get("best_combo", 0))
+	best_score_label.text = "Récord (%s): %d PTS  •  Mejor racha: x%d" % [lvl_name, int(summary["best_score"]), streak_best]
 	final_score_label.text = "PUNTAJE FINAL: %d PTS" % final_score
 
 	end_shift_overlay.visible = true

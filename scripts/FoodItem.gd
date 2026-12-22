@@ -230,10 +230,12 @@ func add_ingredient(other: FoodItem) -> bool:
 	elif has_bun and has_cooked_meat:
 		if has_cheese and has_lettuce and has_tomato:
 			item_type = ItemType.BURGER_DELUXE
-		elif has_cheese:
+		elif has_cheese and not has_lettuce and not has_tomato:
 			item_type = ItemType.CHEESEBURGER
-		else:
+		elif not has_cheese and not has_lettuce and not has_tomato:
 			item_type = ItemType.BURGER
+		else:
+			item_type = ItemType.PLATE
 	elif has_lettuce and has_tomato and not has_bun and not has_cooked_meat and not has_cheese:
 		item_type = ItemType.SALAD
 	else:

@@ -52,7 +52,7 @@ mesh = SubResource("CylinderMesh_shadow")
 [node name="FootDust" type="CPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.14)
 emitting = false
-amount = 14
+amount = 18
 lifetime = 0.38
 mesh = SubResource("SphereMesh_dust")
 direction = Vector3(0, 0.55, 1)

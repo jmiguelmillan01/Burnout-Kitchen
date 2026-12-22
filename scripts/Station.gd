@@ -272,7 +272,7 @@ func update_action_hint(player: Player) -> void:
 					hint_text = "[Clic Izq] Sacar Quemadas"
 					hint_color = Color(1.0, 0.38, 0.34, 1.0)
 				else:
-					hint_text = "Friendo..."
+					hint_text = "Friendo... ([Clic Izq] Sacar)"
 
 		StationType.OVEN:
 			if current_item == null and held != null and held.can_be_baked():
@@ -286,7 +286,7 @@ func update_action_hint(player: Player) -> void:
 					hint_text = "[Clic Izq] Sacar Pizza Quemada"
 					hint_color = Color(1.0, 0.38, 0.34, 1.0)
 				else:
-					hint_text = "Horneando..."
+					hint_text = "Horneando... ([Clic Izq] Sacar)"
 
 		StationType.COFFEE_MACHINE:
 			if _brew_active:
@@ -394,11 +394,11 @@ func take_item() -> FoodItem:
 func _can_quick_add(held: FoodItem, dispense_type: FoodItem.ItemType) -> bool:
 	if held == null:
 		return false
-	if dispense_type == FoodItem.ItemType.BUN and held.item_type == FoodItem.ItemType.PLATE and not held.has_bun and not held.has_hotdog_bun and not held.has_cooked_sausage:
+	if dispense_type == FoodItem.ItemType.BUN and (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.SALAD) and not held.has_bun and not held.has_hotdog_bun and not held.has_cooked_sausage:
 		return true
-	if dispense_type == FoodItem.ItemType.HOTDOG_BUN and held.item_type == FoodItem.ItemType.PLATE and not held.has_hotdog_bun and not held.has_bun and not held.has_cooked_meat:
+	if dispense_type == FoodItem.ItemType.HOTDOG_BUN and held.item_type == FoodItem.ItemType.PLATE and not held.has_hotdog_bun and not held.has_bun and not held.has_cooked_meat and not held.has_lettuce and not held.has_tomato and not held.has_cheese:
 		return true
-	if dispense_type == FoodItem.ItemType.CHEESE and not held.has_cheese and (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER or held.item_type == FoodItem.ItemType.DOUGH):
+	if dispense_type == FoodItem.ItemType.CHEESE and not held.has_cheese and (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER or held.item_type == FoodItem.ItemType.SALAD or held.item_type == FoodItem.ItemType.DOUGH):
 		return not (held.has_hotdog_bun or held.has_cooked_sausage)
 	if dispense_type == FoodItem.ItemType.PEPPERONI and held.item_type == FoodItem.ItemType.DOUGH and not held.has_pepperoni and not held.has_tomato:
 		return true

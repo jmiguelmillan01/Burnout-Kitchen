@@ -96,10 +96,10 @@ radial_segments = 8
 rings = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_board"]
-content_margin_left = 22.0
-content_margin_top = 22.0
-content_margin_right = 22.0
-content_margin_bottom = 22.0
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
 bg_color = Color(0.97, 0.93, 0.84, 0.96)
 border_width_left = 6
 border_width_top = 6
@@ -575,13 +575,13 @@ text = "🏆 Récord (Normal): 0 PTS"
 horizontal_alignment = 1
 
 [node name="PlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.99, 0.95, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.32, 0.09, 0.02, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_play_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_pressed")
@@ -589,11 +589,11 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_play_hover")
 text = "▶   JUGAR"
 
 [node name="HowToPlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -601,11 +601,11 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
 text = "📖  CÓMO JUGAR"
 
 [node name="OptionsButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -613,11 +613,11 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
 text = "⚙  OPCIONES"
 
 [node name="QuitButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.16, 0.08, 1)
 theme_override_colors/font_hover_color = Color(0.2, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -631,14 +631,14 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_top = -36.0
-offset_right = 280.0
+offset_right = 420.0
 offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.96, 0.88, 0.92)
 theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
-text = "v1.0 MVP  •  Burnout Kitchen"
+text = "v2.0  •  Burnout Kitchen (4 Niveles • 11 Recetas)"
 
 [node name="MuteButton" type="Button" parent="MenuCanvas/Root"]
 layout_mode = 1
@@ -780,10 +780,10 @@ stretch_mode = 5
 [node name="StepsText" type="Label" parent="MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.24, 0.14, 0.08, 1)
-theme_override_font_sizes/font_size = 17
-text = "1. Toma carne cruda en CARNE y colócala en una PLANCHA (4 seg).
-2. Toma un plato en PLATOS y pan en PAN, y arma la hamburguesa en un mesón.
-3. Lleva el plato listo a la ventanilla verde de ENTREGA antes de que expire la paciencia."
+theme_override_font_sizes/font_size = 16
+text = "1. Asa carnes y salchichas en la PLANCHA (4s), pica vegetales o papas con 3 clics en PICAR, fríe papas en FREIDORA (4s) y hornea pizzas en HORNO (5s).
+2. Arma hamburguesas, hot dogs y ensaladas en PLATOS, o prepara Café Espresso y Malteadas en sus máquinas.
+3. Entrega en la ventanilla verde para encadenar RACHAS (hasta +75% pts). ¡Las comandas doradas 👑 VIP dan ×2 puntos y +15s extra!"
 autowrap_mode = 3
 
 [node name="WarningRow" type="HBoxContainer" parent="MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox"]
@@ -802,7 +802,7 @@ stretch_mode = 5
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.18, 0.12, 1)
 theme_override_font_sizes/font_size = 16
-text = "¡Cuidado! Si dejas la carne 8 segundos en la plancha se quema. Tírala a BASURA."
+text = "¡Cuidado! Si dejas comida demasiado tiempo en plancha, freidora u horno se quema. Tírala a BASURA."
 
 [node name="ControlsText" type="Label" parent="MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox"]
 layout_mode = 2

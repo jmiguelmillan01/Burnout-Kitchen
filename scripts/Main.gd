@@ -305,6 +305,25 @@ func _update_guided_arrow() -> void:
 			var raw_on_board: Station = _find_station(func(s: Station) -> bool:
 				return s.station_type == Station.StationType.CHOPPING_BOARD and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.RAW
 			)
+			var chopped_on_board: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.CHOPPING_BOARD and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.CHOPPED
+			)
+			var cooking_meat: bool = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.MEAT
+			) != null
+			var cooking_sausage: bool = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.SAUSAGE
+			) != null
+			var frying_fries: bool = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.FRYER and s.current_item != null
+			) != null
+			var baking_pizza: bool = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.OVEN and s.current_item != null
+			) != null
+			var dough_on_counter: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.DOUGH
+			)
+
 			if ready_dish != null:
 				target_station = ready_dish
 				target_color = Color(0.26, 0.94, 0.42, 1.0)
@@ -314,16 +333,30 @@ func _update_guided_arrow() -> void:
 			elif raw_on_board != null:
 				target_station = raw_on_board
 				target_color = Color(1.0, 0.82, 0.2, 1.0)
+			elif chopped_on_board != null:
+				target_station = chopped_on_board
+				target_color = Color(0.55, 0.96, 0.48, 1.0)
+			elif dough_on_counter != null:
+				if not dough_on_counter.current_item.has_cheese:
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
+				elif first_recipe == "PIZZA_PEPPERONI":
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_PEPPERONI)
+				else:
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_TOMATO)
 			else:
 				match first_recipe:
 					"SODA": target_station = _find_station_by_type(Station.StationType.DISPENSER_SODA)
 					"COFFEE": target_station = _find_station_by_type(Station.StationType.COFFEE_MACHINE)
 					"MILKSHAKE": target_station = _find_station_by_type(Station.StationType.BLENDER)
-					"FRIES": target_station = _find_station_by_type(Station.StationType.DISPENSER_POTATO)
-					"HOTDOG": target_station = _find_station_by_type(Station.StationType.DISPENSER_SAUSAGE)
+					"FRIES":
+						target_station = _find_station_by_type(Station.StationType.FRYER) if frying_fries else _find_station_by_type(Station.StationType.DISPENSER_POTATO)
+					"HOTDOG":
+						target_station = _find_station_by_type(Station.StationType.DISPENSER_PLATE) if cooking_sausage else _find_station_by_type(Station.StationType.DISPENSER_SAUSAGE)
 					"SALAD": target_station = _find_station_by_type(Station.StationType.DISPENSER_LETTUCE)
-					"PIZZA_MARGHERITA", "PIZZA_PEPPERONI": target_station = _find_station_by_type(Station.StationType.DISPENSER_DOUGH)
-					_: target_station = _find_station_by_type(Station.StationType.DISPENSER_MEAT)
+					"PIZZA_MARGHERITA", "PIZZA_PEPPERONI":
+						target_station = _find_station_by_type(Station.StationType.OVEN) if baking_pizza else _find_station_by_type(Station.StationType.DISPENSER_DOUGH)
+					_:
+						target_station = _find_station_by_type(Station.StationType.DISPENSER_PLATE) if cooking_meat else _find_station_by_type(Station.StationType.DISPENSER_MEAT)
 
 	for st: Station in _stations:
 		st.set_guide_active(st == target_station, target_color)
