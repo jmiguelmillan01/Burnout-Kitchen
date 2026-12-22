@@ -12,6 +12,11 @@ var _cam_base_pos: Vector3 = Vector3.ZERO
 @onready var hero_burger: FoodItem = $Diorama/HeroBurger
 @onready var title_box: Control = $MenuCanvas/Root/LeftColumn/TitleBox
 @onready var play_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/PlayButton
+@onready var lvl_1_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl1Btn
+@onready var lvl_2_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl2Btn
+@onready var lvl_3_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl3Btn
+@onready var lvl_4_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl4Btn
+@onready var level_desc_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelDescLabel
 @onready var diff_relaxed_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffRelaxedBtn
 @onready var diff_normal_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffNormalBtn
 @onready var diff_burnout_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffBurnoutBtn
@@ -41,7 +46,7 @@ func _ready() -> void:
 	_cam_base_pos = camera.position
 
 	# Configurar la hamburguesa heroica del escaparate
-	hero_burger.setup(FoodItem.ItemType.BURGER, FoodItem.CookState.COOKED)
+	hero_burger.setup(FoodItem.ItemType.BURGER_DELUXE, FoodItem.CookState.COOKED)
 
 	how_to_overlay.visible = false
 	options_overlay.visible = false
@@ -57,6 +62,10 @@ func _ready() -> void:
 
 	# Conectar botones principales
 	play_button.pressed.connect(_on_play_pressed)
+	lvl_1_btn.pressed.connect(_on_select_level.bind(1))
+	lvl_2_btn.pressed.connect(_on_select_level.bind(2))
+	lvl_3_btn.pressed.connect(_on_select_level.bind(3))
+	lvl_4_btn.pressed.connect(_on_select_level.bind(4))
 	diff_relaxed_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.RELAXED))
 	diff_normal_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.NORMAL))
 	diff_burnout_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.BURNOUT))
@@ -155,6 +164,12 @@ func _on_music_toggled(toggled_on: bool) -> void:
 	GameManager.set_music_enabled(toggled_on)
 
 
+func _on_select_level(level_id: int) -> void:
+	_play_click()
+	GameManager.set_level(level_id)
+	_refresh_difficulty_ui()
+
+
 func _on_select_difficulty(diff: GameManager.Difficulty) -> void:
 	_play_click()
 	GameManager.set_difficulty(diff)
@@ -162,11 +177,17 @@ func _on_select_difficulty(diff: GameManager.Difficulty) -> void:
 
 
 func _refresh_difficulty_ui() -> void:
+	lvl_1_btn.button_pressed = GameManager.current_level == 1
+	lvl_2_btn.button_pressed = GameManager.current_level == 2
+	lvl_3_btn.button_pressed = GameManager.current_level == 3
+	lvl_4_btn.button_pressed = GameManager.current_level == 4
 	diff_relaxed_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.RELAXED
 	diff_normal_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.NORMAL
 	diff_burnout_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.BURNOUT
-	var best: int = GameManager.get_best_score_for(GameManager.difficulty)
-	record_label.text = "🏆 Récord (%s): %d PTS" % [GameManager.get_difficulty_label(), best]
+	var lvl: Dictionary = GameManager.get_level_info()
+	var best: int = GameManager.get_best_score_for_level(GameManager.current_level)
+	level_desc_label.text = "%s — %s" % [String(lvl["name"]), String(lvl["subtitle"])]
+	record_label.text = "🏆 Récord en %s: %d PTS" % [String(lvl["name"]), best]
 
 
 func _on_fullscreen_toggled(toggled_on: bool) -> void:

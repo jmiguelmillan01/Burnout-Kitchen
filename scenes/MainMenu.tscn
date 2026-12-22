@@ -399,12 +399,12 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 56.0
-offset_top = -295.0
-offset_right = 456.0
-offset_bottom = 295.0
+offset_left = 48.0
+offset_top = -340.0
+offset_right = 472.0
+offset_bottom = 340.0
 grow_vertical = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="TitleBox" type="VBoxContainer" parent="MenuCanvas/Root/LeftColumn"]
@@ -462,7 +462,69 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_board")
 
 [node name="BoardVBox" type="VBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard"]
 layout_mode = 2
-theme_override_constants/separation = 11
+theme_override_constants/separation = 9
+
+[node name="LevelsGrid" type="GridContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="Lvl1Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+text = "1. Food Truck"
+
+[node name="Lvl2Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+text = "2. Burger & Fries"
+
+[node name="Lvl3Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+text = "3. Pizzería"
+
+[node name="Lvl4Btn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+text = "4. Gran Bistró"
+
+[node name="LevelDescLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.2, 0.09, 1)
+theme_override_font_sizes/font_size = 13
+text = "1. Food Truck — Hamburguesas + Refrescos"
+horizontal_alignment = 1
 
 [node name="DifficultyRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 layout_mode = 2

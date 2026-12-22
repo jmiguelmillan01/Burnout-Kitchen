@@ -11,8 +11,24 @@ const ICONS: Dictionary = {
 	"meat_cooked": preload("res://assets/ui/icons/icon_meat_cooked.png"),
 	"meat_burnt": preload("res://assets/ui/icons/icon_meat_burnt.png"),
 	"burger": preload("res://assets/ui/icons/icon_burger.png"),
+	"burger_deluxe": preload("res://assets/ui/icons/icon_burger_deluxe.png"),
 	"cheese": preload("res://assets/ui/icons/icon_cheese.png"),
 	"soda": preload("res://assets/ui/icons/icon_soda.png"),
+	"lettuce": preload("res://assets/ui/icons/icon_lettuce.png"),
+	"tomato": preload("res://assets/ui/icons/icon_tomato.png"),
+	"potato": preload("res://assets/ui/icons/icon_potato.png"),
+	"fries_raw": preload("res://assets/ui/icons/icon_fries_raw.png"),
+	"fries": preload("res://assets/ui/icons/icon_fries.png"),
+	"sausage": preload("res://assets/ui/icons/icon_sausage.png"),
+	"hotdog_bun": preload("res://assets/ui/icons/icon_hotdog_bun.png"),
+	"hotdog": preload("res://assets/ui/icons/icon_hotdog.png"),
+	"salad": preload("res://assets/ui/icons/icon_salad.png"),
+	"dough": preload("res://assets/ui/icons/icon_dough.png"),
+	"pepperoni": preload("res://assets/ui/icons/icon_pepperoni.png"),
+	"pizza_margherita": preload("res://assets/ui/icons/icon_pizza_margherita.png"),
+	"pizza_pepperoni": preload("res://assets/ui/icons/icon_pizza_pepperoni.png"),
+	"coffee": preload("res://assets/ui/icons/icon_coffee.png"),
+	"milkshake": preload("res://assets/ui/icons/icon_milkshake.png"),
 	"flame": preload("res://assets/ui/icons/icon_flame.png"),
 	"bell": preload("res://assets/ui/icons/icon_bell.png"),
 	"timer": preload("res://assets/ui/icons/icon_timer.png"),
@@ -279,17 +295,18 @@ func _rebuild_order_cards(orders: Array[Dictionary]) -> void:
 
 
 func _create_order_card(order: Dictionary) -> PanelContainer:
+	var is_vip: bool = bool(order.get("is_vip", false))
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(154, 128)
+	card.custom_minimum_size = Vector2(162, 134)
 
 	var card_style: StyleBoxFlat = StyleBoxFlat.new()
-	card_style.bg_color = Color(0.98, 0.95, 0.87, 0.97)
-	card_style.border_color = Color(0.42, 0.26, 0.14, 1.0)
-	card_style.set_border_width_all(3)
-	card_style.border_width_bottom = 5
+	card_style.bg_color = Color(1.0, 0.96, 0.78, 0.98) if is_vip else Color(0.98, 0.95, 0.87, 0.97)
+	card_style.border_color = Color(0.95, 0.68, 0.08, 1.0) if is_vip else Color(0.42, 0.26, 0.14, 1.0)
+	card_style.set_border_width_all(4 if is_vip else 3)
+	card_style.border_width_bottom = 6 if is_vip else 5
 	card_style.set_corner_radius_all(10)
-	card_style.content_margin_left = 10
-	card_style.content_margin_right = 10
+	card_style.content_margin_left = 8
+	card_style.content_margin_right = 8
 	card_style.content_margin_top = 6
 	card_style.content_margin_bottom = 8
 	card_style.shadow_color = Color(0.1, 0.05, 0.02, 0.28)
@@ -298,70 +315,68 @@ func _create_order_card(order: Dictionary) -> PanelContainer:
 	card.add_theme_stylebox_override("panel", card_style)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 3)
 	card.add_child(vbox)
 
-	# Pinza metálica decorativa arriba de la comanda
+	# Pinza metálica (o corona VIP) arriba de la comanda
 	var clip: Panel = Panel.new()
-	clip.custom_minimum_size = Vector2(44, 10)
+	clip.custom_minimum_size = Vector2(48, 10)
 	clip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var clip_style: StyleBoxFlat = StyleBoxFlat.new()
-	clip_style.bg_color = Color(0.64, 0.68, 0.72, 1.0)
-	clip_style.border_color = Color(0.3, 0.33, 0.36, 1.0)
+	clip_style.bg_color = Color(0.98, 0.76, 0.16, 1.0) if is_vip else Color(0.64, 0.68, 0.72, 1.0)
+	clip_style.border_color = Color(0.55, 0.34, 0.04, 1.0) if is_vip else Color(0.3, 0.33, 0.36, 1.0)
 	clip_style.set_border_width_all(1)
 	clip_style.set_corner_radius_all(4)
 	clip.add_theme_stylebox_override("panel", clip_style)
 	vbox.add_child(clip)
 
-	# Encabezado: #ID + icono principal de la receta + etiqueta
+	# Encabezado: #ID / VIP + icono principal
 	var top_row: HBoxContainer = HBoxContainer.new()
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(top_row)
 
-	var recipe_id: String = String(order.get("recipe", "BURGER"))
 	var id_lbl: Label = Label.new()
-	id_lbl.text = "#%d" % int(order["id"])
-	id_lbl.add_theme_font_size_override("font_size", 15)
-	id_lbl.add_theme_color_override("font_color", Color(0.44, 0.28, 0.16, 1.0))
+	id_lbl.text = "👑 VIP×2" if is_vip else ("#%d" % int(order["id"]))
+	id_lbl.add_theme_font_size_override("font_size", 14 if is_vip else 15)
+	id_lbl.add_theme_color_override("font_color", Color(0.76, 0.42, 0.02, 1.0) if is_vip else Color(0.44, 0.28, 0.16, 1.0))
 	top_row.add_child(id_lbl)
 
+	var icon_key: String = String(order.get("icon", "burger"))
 	var main_tex: TextureRect = TextureRect.new()
-	main_tex.texture = (ICONS["soda"] if recipe_id == "SODA" else ICONS["burger"]) as Texture2D
+	main_tex.texture = (ICONS.get(icon_key, ICONS["burger"])) as Texture2D
 	main_tex.custom_minimum_size = Vector2(44, 44)
 	main_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	main_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	top_row.add_child(main_tex)
 
 	var name_lbl: Label = Label.new()
-	name_lbl.text = String(order.get("label", "Clásica"))
+	name_lbl.text = String(order.get("label", "Clásica")) + (" (+15s)" if is_vip else "")
 	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override(
-		"font_color",
-		Color(0.76, 0.42, 0.04, 1.0) if recipe_id == "CHEESEBURGER" else (Color(0.12, 0.48, 0.68, 1.0) if recipe_id == "SODA" else Color(0.32, 0.18, 0.08, 1.0))
-	)
+	name_lbl.add_theme_color_override("font_color", Color(0.68, 0.32, 0.02, 1.0) if is_vip else Color(0.28, 0.16, 0.08, 1.0))
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(name_lbl)
 
-	# Fila de ingredientes dinámicos según receta
+	# Fila de ingredientes dinámicos (escala compacta si hay 4-5 ingredientes)
 	var ing_row: HBoxContainer = HBoxContainer.new()
 	ing_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ing_row.add_theme_constant_override("separation", 4)
+	ing_row.add_theme_constant_override("separation", 2)
 	vbox.add_child(ing_row)
 
 	var ing_list: Array = order.get("ingredients", ["bun", "meat_cooked"])
+	var ico_sz: int = 20 if ing_list.size() >= 4 else 24
 	for idx: int in range(ing_list.size()):
-		if idx > 0:
+		if idx > 0 and ing_list.size() <= 3:
 			var plus_lbl: Label = Label.new()
 			plus_lbl.text = "+"
-			plus_lbl.add_theme_font_size_override("font_size", 14)
+			plus_lbl.add_theme_font_size_override("font_size", 13)
 			plus_lbl.add_theme_color_override("font_color", Color(0.32, 0.2, 0.12, 1.0))
 			ing_row.add_child(plus_lbl)
 		var key: String = String(ing_list[idx])
 		if ICONS.has(key):
 			var ing_tex: TextureRect = TextureRect.new()
 			ing_tex.texture = ICONS[key] as Texture2D
-			ing_tex.custom_minimum_size = Vector2(24, 24)
+			ing_tex.custom_minimum_size = Vector2(ico_sz, ico_sz)
 			ing_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ing_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ing_row.add_child(ing_tex)

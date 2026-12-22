@@ -1,5 +1,5 @@
 extends Node
-## Autoload global que controla el turno, puntaje, generación de pedidos y eventos del juego.
+## Autoload global que controla los 4 niveles de cocina, catálogo de 11 recetas, pedidos VIP, puntaje, rachas y guardado.
 
 signal score_changed(new_score: int, delta: int, reason: String)
 signal combo_changed(streak: int, multiplier: float)
@@ -25,9 +25,9 @@ enum Difficulty {
 const SAVE_PATH: String = "user://burnout_save.cfg"
 const SHIFT_DURATION: float = 120.0
 const MAX_ACTIVE_ORDERS: int = 4
-const ORDER_SPAWN_MIN: float = 10.0
-const ORDER_SPAWN_MAX: float = 12.0
-const ORDER_PATIENCE: float = 35.0
+const POINTS_DELIVERY_MAX_BONUS: int = 50
+const PENALTY_WRONG_DELIVERY: int = -25
+const PENALTY_EXPIRED_ORDER: int = -50
 
 const DIFFICULTY_CONFIG: Dictionary = {
 	Difficulty.RELAXED: {
@@ -39,7 +39,7 @@ const DIFFICULTY_CONFIG: Dictionary = {
 	},
 	Difficulty.NORMAL: {
 		"label": "Normal",
-		"spawn_min": 10.0,
+		"spawn_min": 9.5,
 		"spawn_max": 12.0,
 		"patience_mult": 1.0,
 		"points_mult": 1.0,
@@ -53,18 +53,117 @@ const DIFFICULTY_CONFIG: Dictionary = {
 	},
 }
 
-const POINTS_DELIVERY_BASE: int = 100
-const POINTS_DELIVERY_MAX_BONUS: int = 50
-const PENALTY_WRONG_DELIVERY: int = -25
-const PENALTY_EXPIRED_ORDER: int = -50
+const RECIPE_CATALOG: Dictionary = {
+	"BURGER": {
+		"label": "Clásica",
+		"icon": "burger",
+		"ingredients": ["bun", "meat_cooked"],
+		"base_points": 100,
+		"patience": 35.0,
+	},
+	"CHEESEBURGER": {
+		"label": "Con Queso",
+		"icon": "burger",
+		"ingredients": ["bun", "meat_cooked", "cheese"],
+		"base_points": 140,
+		"patience": 40.0,
+	},
+	"BURGER_DELUXE": {
+		"label": "Deluxe",
+		"icon": "burger_deluxe",
+		"ingredients": ["bun", "meat_cooked", "cheese", "lettuce", "tomato"],
+		"base_points": 220,
+		"patience": 50.0,
+	},
+	"HOTDOG": {
+		"label": "Hot Dog",
+		"icon": "hotdog",
+		"ingredients": ["hotdog_bun", "sausage"],
+		"base_points": 115,
+		"patience": 34.0,
+	},
+	"FRIES": {
+		"label": "Papas Fritas",
+		"icon": "fries",
+		"ingredients": ["potato", "fries_raw"],
+		"base_points": 140,
+		"patience": 38.0,
+	},
+	"SALAD": {
+		"label": "Ensalada",
+		"icon": "salad",
+		"ingredients": ["lettuce", "tomato"],
+		"base_points": 125,
+		"patience": 34.0,
+	},
+	"PIZZA_MARGHERITA": {
+		"label": "Margarita",
+		"icon": "pizza_margherita",
+		"ingredients": ["dough", "cheese", "tomato"],
+		"base_points": 215,
+		"patience": 50.0,
+	},
+	"PIZZA_PEPPERONI": {
+		"label": "Pepperoni",
+		"icon": "pizza_pepperoni",
+		"ingredients": ["dough", "cheese", "pepperoni"],
+		"base_points": 235,
+		"patience": 52.0,
+	},
+	"SODA": {
+		"label": "Refresco",
+		"icon": "soda",
+		"ingredients": ["soda"],
+		"base_points": 70,
+		"patience": 24.0,
+	},
+	"COFFEE": {
+		"label": "Espresso",
+		"icon": "coffee",
+		"ingredients": ["coffee"],
+		"base_points": 85,
+		"patience": 26.0,
+	},
+	"MILKSHAKE": {
+		"label": "Malteada",
+		"icon": "milkshake",
+		"ingredients": ["milkshake"],
+		"base_points": 115,
+		"patience": 30.0,
+	},
+}
 
+const LEVEL_CONFIG: Dictionary = {
+	1: {
+		"name": "1. Food Truck",
+		"subtitle": "Hamburguesas + Refrescos",
+		"recipes": ["BURGER", "CHEESEBURGER", "SODA"],
+		"vip_chance": 0.0,
+	},
+	2: {
+		"name": "2. Burger & Fries",
+		"subtitle": "Deluxe, Papas, Hot Dog y Ensalada",
+		"recipes": ["BURGER_DELUXE", "FRIES", "HOTDOG", "SALAD", "CHEESEBURGER"],
+		"vip_chance": 0.12,
+	},
+	3: {
+		"name": "3. Pizzería",
+		"subtitle": "Horno de Pizzas, Ensalada y Café",
+		"recipes": ["PIZZA_MARGHERITA", "PIZZA_PEPPERONI", "SALAD", "COFFEE"],
+		"vip_chance": 0.16,
+	},
+	4: {
+		"name": "4. Gran Bistró",
+		"subtitle": "Caos Total + Malteadas + VIP",
+		"recipes": ["BURGER_DELUXE", "FRIES", "PIZZA_PEPPERONI", "HOTDOG", "MILKSHAKE", "COFFEE", "SALAD"],
+		"vip_chance": 0.22,
+	},
+}
+
+var current_level: int = 1
 var score: int = 0
 var best_score: int = 0
-var best_scores: Dictionary = {
-	Difficulty.RELAXED: 0,
-	Difficulty.NORMAL: 0,
-	Difficulty.BURNOUT: 0,
-}
+var level_best_scores: Dictionary = {1: 0, 2: 0, 3: 0, 4: 0}
 var difficulty: Difficulty = Difficulty.NORMAL
 var combo_streak: int = 0
 var best_combo: int = 0
@@ -103,7 +202,6 @@ func _process(delta: float) -> void:
 		_finish_shift()
 		return
 
-	# Actualizar paciencia de cada pedido activo
 	var expired_indices: Array[int] = []
 	for i: int in range(active_orders.size()):
 		var order: Dictionary = active_orders[i]
@@ -123,7 +221,6 @@ func _process(delta: float) -> void:
 			play_sfx("error")
 		orders_updated.emit(active_orders)
 
-	# Generación periódica de pedidos según dificultad (máximo 4 activos)
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		if active_orders.size() < MAX_ACTIVE_ORDERS:
@@ -144,13 +241,13 @@ func start_shift() -> void:
 	items_burnt = 0
 	wrong_deliveries = 0
 	_next_order_id = 1
+	best_score = int(level_best_scores.get(current_level, 0))
 
 	shift_started.emit()
 	score_changed.emit(score, 0, "")
 	combo_changed.emit(0, 1.0)
 	time_changed.emit(time_left)
 
-	# Generar un primer pedido inmediatamente para arrancar el ritmo
 	_spawn_order()
 	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
 	_spawn_timer = _rng.randf_range(float(cfg["spawn_min"]), float(cfg["spawn_max"]))
@@ -170,6 +267,20 @@ func go_to_main_menu() -> void:
 	get_tree().paused = false
 	is_shift_active = false
 	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+
+
+func set_level(level_id: int) -> void:
+	current_level = clampi(level_id, 1, 4)
+	best_score = int(level_best_scores.get(current_level, 0))
+
+
+func get_level_info(level_id: int = -1) -> Dictionary:
+	var lid: int = current_level if level_id < 0 else level_id
+	return LEVEL_CONFIG.get(lid, LEVEL_CONFIG[1]) as Dictionary
+
+
+func get_best_score_for_level(level_id: int) -> int:
+	return int(level_best_scores.get(level_id, 0))
 
 
 func set_master_volume(value: float) -> void:
@@ -192,11 +303,6 @@ func set_music_enabled(enabled: bool) -> void:
 
 func set_difficulty(new_diff: Difficulty) -> void:
 	difficulty = new_diff
-	best_score = int(best_scores.get(difficulty, 0))
-
-
-func get_best_score_for(diff: Difficulty) -> int:
-	return int(best_scores.get(diff, 0))
 
 
 func get_difficulty_label() -> String:
@@ -217,7 +323,6 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 	if not is_shift_active:
 		return false
 
-	# Buscar el pedido más antiguo que coincida con la receta
 	for i: int in range(active_orders.size()):
 		var order: Dictionary = active_orders[i]
 		if String(order["recipe"]) == recipe_id:
@@ -226,31 +331,40 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 				0.0,
 				1.0
 			)
-			var base_pts: int = int(order.get("base_points", POINTS_DELIVERY_BASE))
+			var base_pts: int = int(order.get("base_points", 100))
 			var time_bonus: int = int(round(remaining_ratio * float(POINTS_DELIVERY_MAX_BONUS)))
+			var is_vip: bool = bool(order.get("is_vip", false))
 
 			combo_streak += 1
 			best_combo = maxi(best_combo, combo_streak)
 			var mult: float = get_combo_multiplier() * float(DIFFICULTY_CONFIG[difficulty]["points_mult"])
+			if is_vip:
+				mult *= 2.0
+				time_left = minf(SHIFT_DURATION + 30.0, time_left + 15.0)
+				time_changed.emit(time_left)
+
 			var total_points: int = int(round(float(base_pts + time_bonus) * mult))
 
 			active_orders.remove_at(i)
 			orders_delivered += 1
-			_add_score(total_points, "¡Entrega perfecta!")
-			combo_changed.emit(combo_streak, mult)
+			_add_score(total_points, "¡VIP +15s!" if is_vip else "¡Entrega perfecta!")
+			combo_changed.emit(combo_streak, get_combo_multiplier())
 			order_completed.emit(order, total_points)
 			orders_updated.emit(active_orders)
 			play_sfx("bell")
 
 			if world_pos != Vector3.ZERO:
 				var popup_txt: String = "+%d PTS" % total_points
-				if combo_streak >= 2:
+				if is_vip:
+					popup_txt = "👑 VIP +%d (+15s!)" % total_points
+				elif combo_streak >= 2:
 					popup_txt += "  (x%d!)" % combo_streak
-				floating_text_requested.emit(world_pos + Vector3(0, 1.85, 0), popup_txt, Color(0.32, 1.0, 0.45, 1.0))
-				delivery_celebrated.emit(world_pos + Vector3(0, 1.35, 0), combo_streak)
+				var pop_color: Color = Color(1.0, 0.88, 0.22, 1.0) if is_vip else Color(0.32, 1.0, 0.45, 1.0)
+				floating_text_requested.emit(world_pos + Vector3(0, 1.85, 0), popup_txt, pop_color)
+				delivery_celebrated.emit(world_pos + Vector3(0, 1.35, 0), combo_streak + (2 if is_vip else 0))
 
 			if active_orders.is_empty():
-				_spawn_timer = minf(_spawn_timer, 2.2)
+				_spawn_timer = minf(_spawn_timer, 2.0)
 			return true
 
 	penalize_wrong_delivery("No hay pedido para ese plato", world_pos)
@@ -298,51 +412,23 @@ func play_sfx(sfx_name: String) -> void:
 
 
 func _spawn_order() -> void:
-	var recipe_pool: Array[Dictionary] = [
-		{
-			"recipe": "BURGER",
-			"label": "Clásica",
-			"ingredients": ["bun", "meat_cooked"],
-			"base_points": 100,
-			"patience": ORDER_PATIENCE,
-		},
-		{
-			"recipe": "CHEESEBURGER",
-			"label": "Con Queso",
-			"ingredients": ["bun", "meat_cooked", "cheese"],
-			"base_points": 140,
-			"patience": ORDER_PATIENCE + 5.0,
-		},
-		{
-			"recipe": "SODA",
-			"label": "Refresco",
-			"ingredients": ["soda"],
-			"base_points": 70,
-			"patience": 24.0,
-		},
-	]
+	var lvl: Dictionary = get_level_info()
+	var recipes: Array = lvl["recipes"] as Array
+	var recipe_id: String = String(recipes[0]) if _next_order_id == 1 else String(recipes[_rng.randi_range(0, recipes.size() - 1)])
+	var rec: Dictionary = RECIPE_CATALOG[recipe_id] as Dictionary
 
-	# El primer pedido siempre es una Hamburguesa Clásica; luego mezcla dinámica de las 3 recetas
-	var pick: Dictionary
-	if _next_order_id == 1:
-		pick = recipe_pool[0]
-	else:
-		var roll: float = _rng.randf()
-		if roll < 0.42:
-			pick = recipe_pool[0]
-		elif roll < 0.78:
-			pick = recipe_pool[1]
-		else:
-			pick = recipe_pool[2]
-
+	var is_vip: bool = _next_order_id >= 3 and _rng.randf() < float(lvl.get("vip_chance", 0.0))
 	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
-	var pat: float = float(pick["patience"]) * float(cfg["patience_mult"])
+	var pat: float = float(rec["patience"]) * float(cfg["patience_mult"]) * (0.85 if is_vip else 1.0)
+
 	var order: Dictionary = {
 		"id": _next_order_id,
-		"recipe": pick["recipe"],
-		"label": pick["label"],
-		"ingredients": pick["ingredients"],
-		"base_points": pick["base_points"],
+		"recipe": recipe_id,
+		"label": String(rec["label"]),
+		"icon": String(rec["icon"]),
+		"ingredients": rec["ingredients"],
+		"base_points": int(rec["base_points"]),
+		"is_vip": is_vip,
 		"time_left": pat,
 		"max_time": pat,
 	}
@@ -358,15 +444,16 @@ func _add_score(delta: int, reason: String) -> void:
 
 func _finish_shift() -> void:
 	is_shift_active = false
-	var prev_best: int = int(best_scores.get(difficulty, 0))
+	var prev_best: int = int(level_best_scores.get(current_level, 0))
 	if score > prev_best:
-		best_scores[difficulty] = score
+		level_best_scores[current_level] = score
 		_save_data()
-	best_score = int(best_scores.get(difficulty, 0))
+	best_score = int(level_best_scores.get(current_level, 0))
 	play_sfx("shift_end")
 	var summary: Dictionary = {
 		"score": score,
 		"best_score": best_score,
+		"level_name": String(get_level_info()["name"]),
 		"difficulty_label": get_difficulty_label(),
 		"orders_delivered": orders_delivered,
 		"orders_missed": orders_missed,
@@ -382,9 +469,8 @@ func _save_data() -> void:
 	cfg.set_value("audio", "volume", master_volume)
 	cfg.set_value("audio", "muted", is_muted)
 	cfg.set_value("audio", "music", music_enabled)
-	cfg.set_value("scores", "relaxed", int(best_scores.get(Difficulty.RELAXED, 0)))
-	cfg.set_value("scores", "normal", int(best_scores.get(Difficulty.NORMAL, 0)))
-	cfg.set_value("scores", "burnout", int(best_scores.get(Difficulty.BURNOUT, 0)))
+	for lid: int in [1, 2, 3, 4]:
+		cfg.set_value("levels", "best_%d" % lid, int(level_best_scores.get(lid, 0)))
 	cfg.save(SAVE_PATH)
 
 
@@ -395,10 +481,9 @@ func _load_save_data() -> void:
 	master_volume = float(cfg.get_value("audio", "volume", 0.85))
 	is_muted = bool(cfg.get_value("audio", "muted", false))
 	music_enabled = bool(cfg.get_value("audio", "music", true))
-	best_scores[Difficulty.RELAXED] = int(cfg.get_value("scores", "relaxed", 0))
-	best_scores[Difficulty.NORMAL] = int(cfg.get_value("scores", "normal", 0))
-	best_scores[Difficulty.BURNOUT] = int(cfg.get_value("scores", "burnout", 0))
-	best_score = int(best_scores.get(difficulty, 0))
+	for lid: int in [1, 2, 3, 4]:
+		level_best_scores[lid] = int(cfg.get_value("levels", "best_%d" % lid, 0))
+	best_score = int(level_best_scores.get(current_level, 0))
 
 
 func _ensure_input_map() -> void:

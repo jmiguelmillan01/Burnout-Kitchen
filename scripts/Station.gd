@@ -1,6 +1,6 @@
 class_name Station
 extends StaticBody3D
-## Estación interactiva de cocina: mesón, dispensadores, plancha, entrega y basurero con prompts contextuales y flecha guía.
+## Estación interactiva de cocina: mesones, dispensadores, plancha, tabla de picar, freidora, horno, cafetera, licuadora, entrega y basura.
 
 enum StationType {
 	COUNTER,
@@ -12,6 +12,19 @@ enum StationType {
 	TRASH,
 	DISPENSER_CHEESE,
 	DISPENSER_SODA,
+	CHOPPING_BOARD,
+	FRYER,
+	OVEN,
+	COFFEE_MACHINE,
+	BLENDER,
+	SINK,
+	DISPENSER_LETTUCE,
+	DISPENSER_TOMATO,
+	DISPENSER_POTATO,
+	DISPENSER_SAUSAGE,
+	DISPENSER_HOTDOG_BUN,
+	DISPENSER_DOUGH,
+	DISPENSER_PEPPERONI,
 }
 
 const FOOD_ITEM_SCENE: PackedScene = preload("res://scenes/FoodItem.tscn")
@@ -25,14 +38,32 @@ const STATION_MODELS: Dictionary = {
 	StationType.TRASH: preload("res://assets/models/trash_bin.glb"),
 	StationType.DISPENSER_CHEESE: preload("res://assets/models/dispenser_cheese.glb"),
 	StationType.DISPENSER_SODA: preload("res://assets/models/dispenser_soda.glb"),
+	StationType.CHOPPING_BOARD: preload("res://assets/models/chopping_board_station.glb"),
+	StationType.FRYER: preload("res://assets/models/fryer_station.glb"),
+	StationType.OVEN: preload("res://assets/models/pizza_oven.glb"),
+	StationType.COFFEE_MACHINE: preload("res://assets/models/coffee_machine.glb"),
+	StationType.BLENDER: preload("res://assets/models/blender_station.glb"),
+	StationType.SINK: preload("res://assets/models/sink_station.glb"),
+	StationType.DISPENSER_LETTUCE: preload("res://assets/models/dispenser_lettuce.glb"),
+	StationType.DISPENSER_TOMATO: preload("res://assets/models/dispenser_tomato.glb"),
+	StationType.DISPENSER_POTATO: preload("res://assets/models/dispenser_potato.glb"),
+	StationType.DISPENSER_SAUSAGE: preload("res://assets/models/dispenser_sausage.glb"),
+	StationType.DISPENSER_HOTDOG_BUN: preload("res://assets/models/dispenser_hotdog_bun.glb"),
+	StationType.DISPENSER_DOUGH: preload("res://assets/models/dispenser_dough.glb"),
+	StationType.DISPENSER_PEPPERONI: preload("res://assets/models/dispenser_pepperoni.glb"),
 }
 
 const COOK_TIME: float = 4.0
 const BURN_TIME: float = 8.0
+const OVEN_COOK_TIME: float = 5.0
+const OVEN_BURN_TIME: float = 9.5
 
 @export var station_type: StationType = StationType.COUNTER
 
 var current_item: FoodItem = null
+var _brew_active: bool = false
+var _brew_progress: float = 0.0
+var _brew_duration: float = 2.5
 var _alert_beep_timer: float = 0.0
 var _blink_accum: float = 0.0
 var _is_highlighted: bool = false
@@ -68,31 +99,54 @@ func _ready() -> void:
 	smoke_particles.emitting = false
 
 
+func set_station_type(new_type: StationType) -> void:
+	station_type = new_type
+	_brew_active = false
+	_brew_progress = 0.0
+	if current_item != null:
+		current_item.queue_free()
+		current_item = null
+	if is_node_ready():
+		_stop_active_feedback()
+		_setup_station_appearance()
+
+
 func _process(delta: float) -> void:
-	# Orientar barra de progreso hacia la cámara isométrica
 	if progress_root.visible:
 		var cam: Camera3D = get_viewport().get_camera_3d()
 		if cam != null:
 			progress_root.look_at(cam.global_position, Vector3.UP)
 			progress_root.rotate_y(PI)
 
-	# Animación de flecha guía flotante
 	if guide_arrow.visible:
 		_guide_time += delta * 5.2
 		guide_arrow.position.y = _guide_base_y + sin(_guide_time) * 0.14
 		guide_arrow.rotation.y += delta * 2.4
 
-	if station_type != StationType.GRILL:
-		return
 	if not GameManager.is_shift_active:
 		if sizzle_player.playing:
 			sizzle_player.stop()
 		return
-	if current_item == null or current_item.item_type != FoodItem.ItemType.MEAT:
-		_stop_grill_feedback()
-		return
 
-	_process_grill_cooking(delta)
+	match station_type:
+		StationType.GRILL:
+			if current_item != null and (current_item.item_type == FoodItem.ItemType.MEAT or current_item.item_type == FoodItem.ItemType.SAUSAGE):
+				_process_timed_cooking(delta, COOK_TIME, BURN_TIME, "Asando...", false)
+			else:
+				_stop_active_feedback()
+		StationType.FRYER:
+			if current_item != null and (current_item.item_type == FoodItem.ItemType.POTATO or current_item.item_type == FoodItem.ItemType.FRIES):
+				_process_timed_cooking(delta, COOK_TIME, BURN_TIME, "Friendo...", true)
+			else:
+				_stop_active_feedback()
+		StationType.OVEN:
+			if current_item != null and _is_pizza_item(current_item):
+				_process_timed_cooking(delta, OVEN_COOK_TIME, OVEN_BURN_TIME, "Horneando...", false)
+			else:
+				_stop_active_feedback()
+		StationType.COFFEE_MACHINE, StationType.BLENDER:
+			if _brew_active:
+				_process_brewing(delta)
 
 
 func set_highlighted(enabled: bool) -> void:
@@ -122,27 +176,44 @@ func update_action_hint(player: Player) -> void:
 
 	match station_type:
 		StationType.DISPENSER_MEAT:
-			if held == null:
-				hint_text = "[Clic Izq] Coger Carne"
+			if held == null: hint_text = "[Clic Izq] Coger Carne"
 		StationType.DISPENSER_BUN:
-			if held == null:
-				hint_text = "[Clic Izq] Coger Pan"
-			elif held.item_type == FoodItem.ItemType.PLATE and not held.has_bun:
-				hint_text = "[Clic Izq] Poner Pan en Plato"
+			if held == null: hint_text = "[Clic Izq] Coger Pan"
+			elif _can_quick_add(held, FoodItem.ItemType.BUN):
+				hint_text = "[Clic Izq] Añadir Pan al Plato"
 				hint_color = Color(0.55, 1.0, 0.58, 1.0)
 		StationType.DISPENSER_PLATE:
-			if held == null:
-				hint_text = "[Clic Izq] Coger Plato"
+			if held == null: hint_text = "[Clic Izq] Coger Plato"
 		StationType.DISPENSER_CHEESE:
-			if held == null:
-				hint_text = "[Clic Izq] Coger Queso"
-			elif (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER) and not held.has_cheese:
-				hint_text = "[Clic Izq] Poner Queso en Plato"
+			if held == null: hint_text = "[Clic Izq] Coger Queso"
+			elif _can_quick_add(held, FoodItem.ItemType.CHEESE):
+				hint_text = "[Clic Izq] Añadir Queso"
 				hint_color = Color(1.0, 0.88, 0.32, 1.0)
 		StationType.DISPENSER_SODA:
 			if held == null:
 				hint_text = "[Clic Izq] Servir Refresco"
 				hint_color = Color(0.55, 0.92, 1.0, 1.0)
+		StationType.DISPENSER_LETTUCE:
+			if held == null: hint_text = "[Clic Izq] Coger Lechuga"
+		StationType.DISPENSER_TOMATO:
+			if held == null: hint_text = "[Clic Izq] Coger Tomate"
+		StationType.DISPENSER_POTATO:
+			if held == null: hint_text = "[Clic Izq] Coger Papa"
+		StationType.DISPENSER_SAUSAGE:
+			if held == null: hint_text = "[Clic Izq] Coger Salchicha"
+		StationType.DISPENSER_HOTDOG_BUN:
+			if held == null: hint_text = "[Clic Izq] Coger Pan Hot Dog"
+			elif _can_quick_add(held, FoodItem.ItemType.HOTDOG_BUN):
+				hint_text = "[Clic Izq] Añadir Pan Hot Dog"
+				hint_color = Color(0.55, 1.0, 0.58, 1.0)
+		StationType.DISPENSER_DOUGH:
+			if held == null: hint_text = "[Clic Izq] Coger Masa de Pizza"
+		StationType.DISPENSER_PEPPERONI:
+			if held == null: hint_text = "[Clic Izq] Coger Pepperoni"
+			elif _can_quick_add(held, FoodItem.ItemType.PEPPERONI):
+				hint_text = "[Clic Izq] Añadir Pepperoni a Pizza"
+				hint_color = Color(1.0, 0.65, 0.45, 1.0)
+
 		StationType.COUNTER:
 			if held != null and current_item == null:
 				hint_text = "[Clic Izq] Dejar aquí"
@@ -150,36 +221,102 @@ func update_action_hint(player: Player) -> void:
 				hint_text = "[Clic Izq] Coger %s" % current_item.get_display_name()
 			elif held != null and current_item != null:
 				if current_item.can_accept_ingredient(held):
-					hint_text = "[Clic Izq] Armar en Plato"
+					hint_text = "[Clic Izq] Combinar en %s" % current_item.get_display_name()
 					hint_color = Color(0.55, 1.0, 0.58, 1.0)
 				elif held.can_accept_ingredient(current_item):
-					hint_text = "[Clic Izq] Poner en tu Plato"
+					hint_text = "[Clic Izq] Añadir a tu Plato"
 					hint_color = Color(0.55, 1.0, 0.58, 1.0)
+
+		StationType.CHOPPING_BOARD:
+			if current_item == null and held != null and held.can_be_chopped():
+				hint_text = "[Clic Izq] Poner para Picar"
+				hint_color = Color(1.0, 0.85, 0.35, 1.0)
+			elif current_item != null:
+				if current_item.cook_state == FoodItem.CookState.RAW:
+					hint_text = "[Clic Izq] ¡PICAR! (%d%%)" % int(current_item.chop_progress * 100.0)
+					hint_color = Color(1.0, 0.78, 0.25, 1.0)
+				elif held == null:
+					hint_text = "[Clic Izq] Coger %s" % current_item.get_display_name()
+					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+				elif held.can_accept_ingredient(current_item):
+					hint_text = "[Clic Izq] Añadir %s" % current_item.get_display_name()
+					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+
 		StationType.GRILL:
-			if current_item == null and held != null and held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.RAW:
-				hint_text = "[Clic Izq] Cocinar Carne (4s)"
+			if current_item == null and held != null and held.can_be_grilled():
+				hint_text = "[Clic Izq] Asar en Plancha (4s)"
 				hint_color = Color(1.0, 0.78, 0.35, 1.0)
 			elif current_item != null:
 				if held == null:
 					if current_item.cook_state == FoodItem.CookState.COOKED:
-						hint_text = "[Clic Izq] ¡Sacar Carne Lista!"
+						hint_text = "[Clic Izq] ¡Sacar %s!" % current_item.get_display_name()
 						hint_color = Color(0.45, 1.0, 0.48, 1.0)
 					elif current_item.cook_state == FoodItem.CookState.BURNT:
-						hint_text = "[Clic Izq] Sacar Carne Quemada"
+						hint_text = "[Clic Izq] Sacar Quemada"
 						hint_color = Color(1.0, 0.38, 0.34, 1.0)
 					else:
-						hint_text = "Cocinando... ([Clic Izq] Sacar)"
+						hint_text = "Asando... ([Clic Izq] Sacar)"
 				elif held.can_accept_ingredient(current_item):
-					hint_text = "[Clic Izq] ¡Emplatar Carne Lista!"
+					hint_text = "[Clic Izq] ¡Emplatar!"
 					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+
+		StationType.FRYER:
+			if current_item == null and held != null and held.can_be_fried():
+				hint_text = "[Clic Izq] Freír Papas (4s)"
+				hint_color = Color(1.0, 0.82, 0.28, 1.0)
+			elif current_item != null and held == null:
+				if current_item.item_type == FoodItem.ItemType.FRIES and current_item.cook_state == FoodItem.CookState.COOKED:
+					hint_text = "[Clic Izq] ¡Sacar Papas Listas!"
+					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+				elif current_item.cook_state == FoodItem.CookState.BURNT:
+					hint_text = "[Clic Izq] Sacar Quemadas"
+					hint_color = Color(1.0, 0.38, 0.34, 1.0)
+				else:
+					hint_text = "Friendo..."
+
+		StationType.OVEN:
+			if current_item == null and held != null and held.can_be_baked():
+				hint_text = "[Clic Izq] Hornear Pizza (5s)"
+				hint_color = Color(1.0, 0.7, 0.25, 1.0)
+			elif current_item != null and held == null:
+				if current_item.cook_state == FoodItem.CookState.COOKED:
+					hint_text = "[Clic Izq] ¡Sacar Pizza Lista!"
+					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+				elif current_item.cook_state == FoodItem.CookState.BURNT:
+					hint_text = "[Clic Izq] Sacar Pizza Quemada"
+					hint_color = Color(1.0, 0.38, 0.34, 1.0)
+				else:
+					hint_text = "Horneando..."
+
+		StationType.COFFEE_MACHINE:
+			if _brew_active:
+				hint_text = "Preparando Café..."
+			elif current_item != null and held == null:
+				hint_text = "[Clic Izq] Coger Café Listo"
+				hint_color = Color(0.45, 1.0, 0.48, 1.0)
+			elif current_item == null and held == null:
+				hint_text = "[Clic Izq] Preparar Café (2.5s)"
+				hint_color = Color(0.96, 0.8, 0.5, 1.0)
+
+		StationType.BLENDER:
+			if _brew_active:
+				hint_text = "Licuando Malteada..."
+			elif current_item != null and held == null:
+				hint_text = "[Clic Izq] Coger Malteada Lista"
+				hint_color = Color(1.0, 0.72, 0.85, 1.0)
+			elif current_item == null and held == null:
+				hint_text = "[Clic Izq] Licuar Malteada (3s)"
+				hint_color = Color(1.0, 0.72, 0.85, 1.0)
+
 		StationType.DELIVERY:
 			if held != null:
 				if held.get_recipe_id() != "":
 					hint_text = "[Clic Izq] ¡ENTREGAR %s!" % held.get_display_name().to_upper()
 					hint_color = Color(0.38, 1.0, 0.48, 1.0)
 				else:
-					hint_text = "Falta terminar el plato"
+					hint_text = "Falta terminar la receta"
 					hint_color = Color(1.0, 0.5, 0.4, 1.0)
+
 		StationType.TRASH:
 			if held != null:
 				hint_text = "[Clic Izq] Tirar a la Basura"
@@ -198,33 +335,37 @@ func interact(player: Player) -> bool:
 
 func interact_pickup(player: Player) -> bool:
 	match station_type:
-		StationType.DISPENSER_BUN:
-			return _handle_dispenser(player, FoodItem.ItemType.BUN)
-		StationType.DISPENSER_MEAT:
-			return _handle_dispenser(player, FoodItem.ItemType.MEAT)
-		StationType.DISPENSER_PLATE:
-			return _handle_dispenser(player, FoodItem.ItemType.PLATE)
-		StationType.DISPENSER_CHEESE:
-			return _handle_dispenser(player, FoodItem.ItemType.CHEESE)
-		StationType.DISPENSER_SODA:
-			return _handle_dispenser(player, FoodItem.ItemType.SODA)
-		StationType.COUNTER:
-			return _handle_counter_pickup(player)
-		StationType.GRILL:
-			return _handle_grill_pickup(player)
+		StationType.DISPENSER_BUN: return _handle_dispenser(player, FoodItem.ItemType.BUN)
+		StationType.DISPENSER_MEAT: return _handle_dispenser(player, FoodItem.ItemType.MEAT)
+		StationType.DISPENSER_PLATE: return _handle_dispenser(player, FoodItem.ItemType.PLATE)
+		StationType.DISPENSER_CHEESE: return _handle_dispenser(player, FoodItem.ItemType.CHEESE)
+		StationType.DISPENSER_SODA: return _handle_dispenser(player, FoodItem.ItemType.SODA)
+		StationType.DISPENSER_LETTUCE: return _handle_dispenser(player, FoodItem.ItemType.LETTUCE)
+		StationType.DISPENSER_TOMATO: return _handle_dispenser(player, FoodItem.ItemType.TOMATO)
+		StationType.DISPENSER_POTATO: return _handle_dispenser(player, FoodItem.ItemType.POTATO)
+		StationType.DISPENSER_SAUSAGE: return _handle_dispenser(player, FoodItem.ItemType.SAUSAGE)
+		StationType.DISPENSER_HOTDOG_BUN: return _handle_dispenser(player, FoodItem.ItemType.HOTDOG_BUN)
+		StationType.DISPENSER_DOUGH: return _handle_dispenser(player, FoodItem.ItemType.DOUGH)
+		StationType.DISPENSER_PEPPERONI: return _handle_dispenser(player, FoodItem.ItemType.PEPPERONI)
+		StationType.COUNTER: return _handle_counter_pickup(player)
+		StationType.CHOPPING_BOARD: return _handle_chopping_action(player)
+		StationType.GRILL: return _handle_cooker_pickup(player)
+		StationType.FRYER: return _handle_cooker_pickup(player)
+		StationType.OVEN: return _handle_cooker_pickup(player)
+		StationType.COFFEE_MACHINE: return _handle_brew_station(player, FoodItem.ItemType.COFFEE, 2.5)
+		StationType.BLENDER: return _handle_brew_station(player, FoodItem.ItemType.MILKSHAKE, 3.0)
 	return false
 
 
 func interact_place(player: Player) -> bool:
 	match station_type:
-		StationType.COUNTER:
-			return _handle_counter_place(player)
-		StationType.GRILL:
-			return _handle_grill_place(player)
-		StationType.DELIVERY:
-			return _handle_delivery(player)
-		StationType.TRASH:
-			return _handle_trash(player)
+		StationType.COUNTER: return _handle_counter_place(player)
+		StationType.CHOPPING_BOARD: return _handle_chopping_place(player)
+		StationType.GRILL: return _handle_grill_place(player)
+		StationType.FRYER: return _handle_fryer_place(player)
+		StationType.OVEN: return _handle_oven_place(player)
+		StationType.DELIVERY: return _handle_delivery(player)
+		StationType.TRASH: return _handle_trash(player)
 	return false
 
 
@@ -246,9 +387,22 @@ func take_item() -> FoodItem:
 	current_item = null
 	if item != null and item.get_parent() == place_point:
 		place_point.remove_child(item)
-	if station_type == StationType.GRILL:
-		_stop_grill_feedback()
+	_stop_active_feedback()
 	return item
+
+
+func _can_quick_add(held: FoodItem, dispense_type: FoodItem.ItemType) -> bool:
+	if held == null:
+		return false
+	if dispense_type == FoodItem.ItemType.BUN and held.item_type == FoodItem.ItemType.PLATE and not held.has_bun and not held.has_hotdog_bun and not held.has_cooked_sausage:
+		return true
+	if dispense_type == FoodItem.ItemType.HOTDOG_BUN and held.item_type == FoodItem.ItemType.PLATE and not held.has_hotdog_bun and not held.has_bun and not held.has_cooked_meat:
+		return true
+	if dispense_type == FoodItem.ItemType.CHEESE and not held.has_cheese and (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER or held.item_type == FoodItem.ItemType.DOUGH):
+		return not (held.has_hotdog_bun or held.has_cooked_sausage)
+	if dispense_type == FoodItem.ItemType.PEPPERONI and held.item_type == FoodItem.ItemType.DOUGH and not held.has_pepperoni and not held.has_tomato:
+		return true
+	return false
 
 
 func _handle_dispenser(player: Player, dispense_type: FoodItem.ItemType) -> bool:
@@ -259,53 +413,32 @@ func _handle_dispenser(player: Player, dispense_type: FoodItem.ItemType) -> bool
 		GameManager.play_sfx("pickup")
 		_play_station_bounce()
 		return true
-	elif dispense_type == FoodItem.ItemType.BUN and player.held_item.item_type == FoodItem.ItemType.PLATE and not player.held_item.has_bun:
-		var temp_bun: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
-		temp_bun.setup(FoodItem.ItemType.BUN, FoodItem.CookState.RAW)
-		if player.held_item.add_ingredient(temp_bun):
+	elif _can_quick_add(player.held_item, dispense_type):
+		var temp_item: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
+		temp_item.setup(dispense_type, FoodItem.CookState.RAW)
+		if player.held_item.add_ingredient(temp_item):
 			player.notify_held_item_updated()
-			if player.held_item.item_type == FoodItem.ItemType.BURGER:
-				GameManager.play_sfx("cooked")
-			else:
-				GameManager.play_sfx("pickup")
+			GameManager.play_sfx("cooked" if player.held_item.get_recipe_id() != "" else "pickup")
 			_play_station_bounce()
-			temp_bun.queue_free()
+			temp_item.queue_free()
 			return true
-		temp_bun.queue_free()
-	elif dispense_type == FoodItem.ItemType.CHEESE and (player.held_item.item_type == FoodItem.ItemType.PLATE or player.held_item.item_type == FoodItem.ItemType.BURGER) and not player.held_item.has_cheese:
-		var temp_cheese: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
-		temp_cheese.setup(FoodItem.ItemType.CHEESE, FoodItem.CookState.RAW)
-		if player.held_item.add_ingredient(temp_cheese):
-			player.notify_held_item_updated()
-			if player.held_item.item_type == FoodItem.ItemType.CHEESEBURGER:
-				GameManager.play_sfx("cooked")
-			else:
-				GameManager.play_sfx("pickup")
-			_play_station_bounce()
-			temp_cheese.queue_free()
-			return true
-		temp_cheese.queue_free()
+		temp_item.queue_free()
 	return false
 
 
 func _handle_counter_pickup(player: Player) -> bool:
 	if current_item == null:
 		return false
-
 	if player.held_item == null:
 		player.pick_up_item(take_item())
 		GameManager.play_sfx("pickup")
 		return true
-
 	if player.held_item.can_accept_ingredient(current_item):
 		var on_counter: FoodItem = take_item()
 		if player.held_item.add_ingredient(on_counter):
 			on_counter.queue_free()
 			player.notify_held_item_updated()
-			if player.held_item.item_type == FoodItem.ItemType.BURGER:
-				GameManager.play_sfx("cooked")
-			else:
-				GameManager.play_sfx("pickup")
+			GameManager.play_sfx("cooked" if player.held_item.get_recipe_id() != "" else "pickup")
 			return true
 	return false
 
@@ -313,42 +446,78 @@ func _handle_counter_pickup(player: Player) -> bool:
 func _handle_counter_place(player: Player) -> bool:
 	if player.held_item == null:
 		return false
-
 	if current_item == null:
 		place_item(player.release_item())
 		GameManager.play_sfx("pickup")
 		return true
-
 	if current_item.can_accept_ingredient(player.held_item):
 		var held: FoodItem = player.release_item()
 		if current_item.add_ingredient(held):
 			held.queue_free()
-			if current_item.item_type == FoodItem.ItemType.BURGER:
-				GameManager.play_sfx("cooked")
-			else:
-				GameManager.play_sfx("pickup")
+			GameManager.play_sfx("cooked" if current_item.get_recipe_id() != "" else "pickup")
 			return true
 	return false
 
 
-func _handle_grill_pickup(player: Player) -> bool:
+func _handle_chopping_place(player: Player) -> bool:
+	if current_item != null or player.held_item == null:
+		return false
+	if player.held_item.can_be_chopped():
+		place_item(player.release_item())
+		progress_root.visible = true
+		_update_bar(current_item.chop_progress, Color(0.96, 0.78, 0.2, 1.0), "¡Picar! (Clic)")
+		GameManager.play_sfx("pickup")
+		return true
+	return false
+
+
+func _handle_chopping_action(player: Player) -> bool:
 	if current_item == null:
 		return false
 
+	# Si está crudo en la tabla, cada clic lo pica (+34%, 3 clics = listo!)
+	if current_item.cook_state == FoodItem.CookState.RAW and current_item.can_be_chopped():
+		current_item.chop_progress = minf(1.0, current_item.chop_progress + 0.34)
+		GameManager.play_sfx("chop")
+		_play_station_bounce()
+		current_item.play_pop_tween()
+		progress_root.visible = true
+		if current_item.chop_progress >= 0.99:
+			current_item.set_cook_state(FoodItem.CookState.CHOPPED)
+			_update_bar(1.0, Color(0.28, 0.9, 0.36, 1.0), "¡Picado!")
+			GameManager.play_sfx("cooked")
+		else:
+			_update_bar(current_item.chop_progress, Color(0.96, 0.78, 0.2, 1.0), "Picando...")
+		return true
+
+	# Ya picado: recoger con manos vacías o combinar directo en plato/masa
 	if player.held_item == null:
 		player.pick_up_item(take_item())
 		GameManager.play_sfx("pickup")
 		return true
-
 	if player.held_item.can_accept_ingredient(current_item):
-		var cooked_meat: FoodItem = take_item()
-		if player.held_item.add_ingredient(cooked_meat):
-			cooked_meat.queue_free()
+		var chopped: FoodItem = take_item()
+		if player.held_item.add_ingredient(chopped):
+			chopped.queue_free()
 			player.notify_held_item_updated()
-			if player.held_item.item_type == FoodItem.ItemType.BURGER:
-				GameManager.play_sfx("cooked")
-			else:
-				GameManager.play_sfx("pickup")
+			GameManager.play_sfx("cooked" if player.held_item.get_recipe_id() != "" else "pickup")
+			return true
+	return false
+
+
+func _handle_cooker_pickup(player: Player) -> bool:
+	if current_item == null:
+		return false
+	if player.held_item == null:
+		player.pick_up_item(take_item())
+		GameManager.play_sfx("pickup")
+		return true
+	if player.held_item.can_accept_ingredient(current_item):
+		var cooked_item: FoodItem = take_item()
+		if player.held_item.add_ingredient(cooked_item):
+			cooked_item.queue_free()
+			player.notify_held_item_updated()
+			GameManager.play_sfx("cooked" if player.held_item.get_recipe_id() != "" else "pickup")
 			return true
 	return false
 
@@ -356,15 +525,74 @@ func _handle_grill_pickup(player: Player) -> bool:
 func _handle_grill_place(player: Player) -> bool:
 	if current_item != null or player.held_item == null:
 		return false
-
-	if player.held_item.item_type == FoodItem.ItemType.MEAT and player.held_item.cook_state == FoodItem.CookState.RAW:
+	if player.held_item.can_be_grilled():
 		place_item(player.release_item())
 		_alert_beep_timer = 0.0
 		_blink_accum = 0.0
 		GameManager.play_sfx("pickup")
-		_start_grill_feedback()
+		_start_active_feedback()
 		return true
 	return false
+
+
+func _handle_fryer_place(player: Player) -> bool:
+	if current_item != null or player.held_item == null:
+		return false
+	if player.held_item.can_be_fried():
+		place_item(player.release_item())
+		_alert_beep_timer = 0.0
+		_blink_accum = 0.0
+		GameManager.play_sfx("pickup")
+		_start_active_feedback()
+		return true
+	return false
+
+
+func _handle_oven_place(player: Player) -> bool:
+	if current_item != null or player.held_item == null:
+		return false
+	if player.held_item.can_be_baked():
+		place_item(player.release_item())
+		_alert_beep_timer = 0.0
+		_blink_accum = 0.0
+		GameManager.play_sfx("pickup")
+		_start_active_feedback()
+		return true
+	return false
+
+
+func _handle_brew_station(player: Player, _result_type: FoodItem.ItemType, duration: float) -> bool:
+	if player.held_item != null:
+		return false
+	if current_item != null:
+		player.pick_up_item(take_item())
+		GameManager.play_sfx("pickup")
+		return true
+	if not _brew_active:
+		_brew_active = true
+		_brew_progress = 0.0
+		_brew_duration = duration
+		progress_root.visible = true
+		smoke_particles.emitting = true
+		GameManager.play_sfx("pickup")
+		_play_station_bounce()
+		return true
+	return false
+
+
+func _process_brewing(delta: float) -> void:
+	_brew_progress += delta
+	var ratio: float = clampf(_brew_progress / _brew_duration, 0.0, 1.0)
+	var is_coffee: bool = station_type == StationType.COFFEE_MACHINE
+	_update_bar(ratio, Color(0.45, 0.85, 0.95, 1.0), "Preparando..." if is_coffee else "Licuando...")
+	if ratio >= 1.0:
+		_brew_active = false
+		smoke_particles.emitting = false
+		progress_root.visible = false
+		var cup: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
+		cup.setup(FoodItem.ItemType.COFFEE if is_coffee else FoodItem.ItemType.MILKSHAKE, FoodItem.CookState.COOKED)
+		place_item(cup)
+		GameManager.play_sfx("cooked")
 
 
 func _handle_delivery(player: Player) -> bool:
@@ -398,23 +626,32 @@ func _handle_trash(player: Player) -> bool:
 	return true
 
 
-func _start_grill_feedback() -> void:
+func _is_pizza_item(item: FoodItem) -> bool:
+	return (
+		item.item_type == FoodItem.ItemType.PIZZA_RAW_MARGHERITA
+		or item.item_type == FoodItem.ItemType.PIZZA_RAW_PEPPERONI
+		or item.item_type == FoodItem.ItemType.PIZZA_MARGHERITA
+		or item.item_type == FoodItem.ItemType.PIZZA_PEPPERONI
+	)
+
+
+func _start_active_feedback() -> void:
 	progress_root.visible = true
 	smoke_particles.emitting = true
 	if not sizzle_player.playing:
 		sizzle_player.play()
 
 
-func _stop_grill_feedback() -> void:
+func _stop_active_feedback() -> void:
 	progress_root.visible = false
 	smoke_particles.emitting = false
 	if sizzle_player.playing:
 		sizzle_player.stop()
 
 
-func _process_grill_cooking(delta: float) -> void:
+func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_cooking: String, is_fryer: bool) -> void:
 	if not progress_root.visible:
-		_start_grill_feedback()
+		_start_active_feedback()
 	if not sizzle_player.playing:
 		sizzle_player.play()
 
@@ -428,21 +665,38 @@ func _process_grill_cooking(delta: float) -> void:
 	current_item.cook_progress += delta
 	var progress: float = current_item.cook_progress
 
-	if progress < COOK_TIME:
-		var ratio: float = clampf(progress / COOK_TIME, 0.0, 1.0)
+	if progress < cook_t:
+		var ratio: float = clampf(progress / cook_t, 0.0, 1.0)
 		var bar_color: Color = Color(0.25, 0.85, 0.35, 1.0).lerp(Color(0.95, 0.78, 0.2, 1.0), ratio)
-		_update_bar(ratio, bar_color, "Cocinando...")
+		_update_bar(ratio, bar_color, label_cooking)
 		status_label.modulate = Color(1.0, 0.96, 0.82, 1.0)
 		if _smoke_material != null:
 			_smoke_material.albedo_color = Color(0.92, 0.92, 0.92, 0.45)
 
-	elif progress < BURN_TIME:
-		if current_item.cook_state == FoodItem.CookState.RAW:
+	elif progress < burn_t:
+		# Transformar al estado cocido justo al superar cook_t
+		var just_finished: bool = false
+		if is_fryer and current_item.item_type == FoodItem.ItemType.POTATO:
+			current_item.item_type = FoodItem.ItemType.FRIES
 			current_item.set_cook_state(FoodItem.CookState.COOKED)
+			just_finished = true
+		elif current_item.item_type == FoodItem.ItemType.PIZZA_RAW_MARGHERITA:
+			current_item.item_type = FoodItem.ItemType.PIZZA_MARGHERITA
+			current_item.set_cook_state(FoodItem.CookState.COOKED)
+			just_finished = true
+		elif current_item.item_type == FoodItem.ItemType.PIZZA_RAW_PEPPERONI:
+			current_item.item_type = FoodItem.ItemType.PIZZA_PEPPERONI
+			current_item.set_cook_state(FoodItem.CookState.COOKED)
+			just_finished = true
+		elif current_item.cook_state == FoodItem.CookState.RAW:
+			current_item.set_cook_state(FoodItem.CookState.COOKED)
+			just_finished = true
+
+		if just_finished:
 			current_item.play_pop_tween()
 			GameManager.play_sfx("cooked")
 
-		var burn_ratio: float = clampf((progress - COOK_TIME) / (BURN_TIME - COOK_TIME), 0.0, 1.0)
+		var burn_ratio: float = clampf((progress - cook_t) / (burn_t - cook_t), 0.0, 1.0)
 		_blink_accum += delta * (7.0 + burn_ratio * 10.0)
 		var flash_on: bool = sin(_blink_accum) > 0.0
 		var warn_color: Color = Color(1.0, 0.22, 0.15, 1.0) if flash_on else Color(1.0, 0.72, 0.15, 1.0)
@@ -517,30 +771,68 @@ func _setup_station_appearance() -> void:
 	_highlight_material.emission = Color(1.0, 0.82, 0.22, 1.0)
 	_highlight_material.emission_energy_multiplier = 0.85
 	highlight_mesh.material_override = _highlight_material
+	highlight_mesh.scale = Vector3.ONE
 
 	station_label.visible = true
 	station_label.position.y = 1.24
 	action_hint_label.position.y = 1.54
 	_guide_base_y = 1.88
-	place_point.position.y = 0.905
+	place_point.position = Vector3(0.0, 0.905, 0.0)
 
 	match station_type:
 		StationType.COUNTER:
 			station_label.visible = false
 			action_hint_label.position.y = 1.38
 			_guide_base_y = 1.72
-		StationType.DISPENSER_BUN:
-			station_label.text = "PAN"
-		StationType.DISPENSER_MEAT:
-			station_label.text = "CARNE"
-		StationType.DISPENSER_PLATE:
-			station_label.text = "PLATOS"
+		StationType.DISPENSER_BUN: station_label.text = "PAN"
+		StationType.DISPENSER_MEAT: station_label.text = "CARNE"
+		StationType.DISPENSER_PLATE: station_label.text = "PLATOS"
+		StationType.DISPENSER_CHEESE: station_label.text = "QUESO"
+		StationType.DISPENSER_LETTUCE: station_label.text = "LECHUGA"
+		StationType.DISPENSER_TOMATO: station_label.text = "TOMATE"
+		StationType.DISPENSER_POTATO: station_label.text = "PAPAS"
+		StationType.DISPENSER_SAUSAGE: station_label.text = "SALCHICHA"
+		StationType.DISPENSER_HOTDOG_BUN: station_label.text = "PAN DOG"
+		StationType.DISPENSER_DOUGH: station_label.text = "MASA"
+		StationType.DISPENSER_PEPPERONI: station_label.text = "PEPPERONI"
+		StationType.DISPENSER_SODA:
+			station_label.text = "BEBIDAS"
+			station_label.position.y = 1.66
+			action_hint_label.position.y = 1.98
+			_guide_base_y = 2.25
+		StationType.CHOPPING_BOARD:
+			station_label.text = "PICAR"
+			place_point.position = Vector3(-0.04, 0.945, 0.06)
 		StationType.GRILL:
 			station_label.text = "PLANCHA"
 			station_label.position.y = 1.28
 			action_hint_label.position.y = 1.98
 			_guide_base_y = 2.15
 			place_point.position.y = 0.92
+		StationType.FRYER:
+			station_label.text = "FREIDORA"
+			station_label.position.y = 1.34
+			action_hint_label.position.y = 2.02
+			_guide_base_y = 2.2
+			place_point.position.y = 0.94
+		StationType.OVEN:
+			station_label.text = "HORNO"
+			station_label.position.y = 1.82
+			action_hint_label.position.y = 2.16
+			_guide_base_y = 2.42
+			place_point.position = Vector3(0.0, 0.98, 0.25)
+		StationType.COFFEE_MACHINE:
+			station_label.text = "CAFÉ"
+			station_label.position.y = 1.78
+			action_hint_label.position.y = 2.08
+			_guide_base_y = 2.32
+			place_point.position = Vector3(0.24, 0.91, 0.16)
+		StationType.BLENDER:
+			station_label.text = "MALTEADAS"
+			station_label.position.y = 1.72
+			action_hint_label.position.y = 2.02
+			_guide_base_y = 2.28
+			place_point.position = Vector3(0.0, 0.91, 0.26)
 		StationType.DELIVERY:
 			station_label.text = "ENTREGA"
 			station_label.position.y = 2.02
@@ -550,13 +842,8 @@ func _setup_station_appearance() -> void:
 			station_label.text = "BASURA"
 			station_label.position.y = 1.22
 			highlight_mesh.scale = Vector3(0.8, 1.0, 0.8)
-		StationType.DISPENSER_CHEESE:
-			station_label.text = "QUESO"
-		StationType.DISPENSER_SODA:
-			station_label.text = "BEBIDAS"
-			station_label.position.y = 1.66
-			action_hint_label.position.y = 1.98
-			_guide_base_y = 2.25
+		StationType.SINK:
+			station_label.text = "FREGADERO"
 
 
 func _flash_feedback(flash_color: Color) -> void:
@@ -569,8 +856,8 @@ func _flash_feedback(flash_color: Color) -> void:
 	tw.tween_interval(0.32)
 	tw.tween_callback(func() -> void:
 		if _is_highlighted:
-			_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
-			_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
+			_highlight_material.albedo_color = Color(1.0, 0.86, 0.28, 0.28)
+			_highlight_material.emission = Color(1.0, 0.82, 0.22, 1.0)
 			highlight_mesh.visible = true
 		else:
 			highlight_mesh.visible = false

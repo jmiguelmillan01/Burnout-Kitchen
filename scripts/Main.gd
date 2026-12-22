@@ -1,5 +1,5 @@
 extends Node3D
-## Escena principal: conecta jugador, HUD, audio, cámara dinámica multi-vista y flecha guía intuitiva.
+## Escena principal: configura dinámicamente los 4 niveles de cocina, audio, cámara multi-vista, confeti y flecha guía.
 
 enum CameraMode {
 	ISOMETRIC_DYNAMIC,
@@ -26,6 +26,7 @@ const SFX_STREAMS: Dictionary = {
 	"dash": preload("res://assets/audio/dash.wav"),
 	"tick": preload("res://assets/audio/tick.wav"),
 	"step": preload("res://assets/audio/step.wav"),
+	"chop": preload("res://assets/audio/chop.wav"),
 }
 const MUSIC_STREAM: AudioStream = preload("res://assets/audio/music_kitchen.wav")
 
@@ -55,6 +56,8 @@ func _ready() -> void:
 		if child is Station:
 			_stations.append(child as Station)
 
+	_apply_level_layout(GameManager.current_level)
+
 	for i: int in range(8):
 		var asp: AudioStreamPlayer = AudioStreamPlayer.new()
 		asp.volume_db = -3.0
@@ -82,8 +85,66 @@ func _ready() -> void:
 	GameManager.delivery_celebrated.connect(_spawn_delivery_confetti)
 
 	GameManager.start_shift()
+	hud.show_camera_toast("🍳 %s" % String(GameManager.get_level_info()["name"]))
 	if GameManager.music_enabled:
 		_music_player.play()
+
+
+func _apply_level_layout(level_id: int) -> void:
+	# Mapa por nivel sobre las estaciones existentes del perímetro 8x6m
+	var overrides: Dictionary = {}
+	match level_id:
+		1:
+			# Nivel 1 — Food Truck Clásico (layout base de Main.tscn)
+			pass
+		2:
+			# Nivel 2 — Burger & Fries Diner (Deluxe, Papas Fritas, Hot Dog, Ensalada)
+			overrides = {
+				"Counter_T3": Station.StationType.FRYER,
+				"Counter_T5": Station.StationType.CHOPPING_BOARD,
+				"Counter_L4": Station.StationType.DISPENSER_SAUSAGE,
+				"DispenserSoda": Station.StationType.DISPENSER_POTATO,
+				"Counter_R3": Station.StationType.CHOPPING_BOARD,
+				"Counter_B1": Station.StationType.DISPENSER_HOTDOG_BUN,
+				"Counter_B3": Station.StationType.DISPENSER_LETTUCE,
+				"Counter_B5": Station.StationType.DISPENSER_TOMATO,
+			}
+		3:
+			# Nivel 3 — Pizzería en Llamas (Hornos de Pizza, Ensalada y Café Espresso)
+			overrides = {
+				"Grill_1": Station.StationType.OVEN,
+				"Grill_2": Station.StationType.OVEN,
+				"Counter_T4": Station.StationType.CHOPPING_BOARD,
+				"DispenserMeat": Station.StationType.DISPENSER_DOUGH,
+				"DispenserBun": Station.StationType.DISPENSER_PEPPERONI,
+				"Counter_L4": Station.StationType.DISPENSER_TOMATO,
+				"DispenserSoda": Station.StationType.COFFEE_MACHINE,
+				"Counter_R3": Station.StationType.SINK,
+				"Counter_B2": Station.StationType.DISPENSER_LETTUCE,
+				"Counter_B4": Station.StationType.CHOPPING_BOARD,
+			}
+		4:
+			# Nivel 4 — Gran Bistró Caótico (Mix Total + Malteadas + Café + VIP)
+			overrides = {
+				"Grill_2": Station.StationType.OVEN,
+				"Counter_T3": Station.StationType.FRYER,
+				"Counter_T4": Station.StationType.CHOPPING_BOARD,
+				"Counter_T7": Station.StationType.BLENDER,
+				"Counter_L4": Station.StationType.DISPENSER_DOUGH,
+				"DispenserSoda": Station.StationType.COFFEE_MACHINE,
+				"Counter_R3": Station.StationType.DISPENSER_PEPPERONI,
+				"Counter_B1": Station.StationType.DISPENSER_SAUSAGE,
+				"Counter_B2": Station.StationType.DISPENSER_HOTDOG_BUN,
+				"Counter_B3": Station.StationType.DISPENSER_LETTUCE,
+				"Counter_B4": Station.StationType.DISPENSER_TOMATO,
+				"Counter_B5": Station.StationType.DISPENSER_POTATO,
+				"Counter_B6": Station.StationType.CHOPPING_BOARD,
+			}
+
+	for node_name: String in overrides.keys():
+		var st: Station = stations_root.get_node_or_null(node_name) as Station
+		if st != null:
+			st.set_station_type(overrides[node_name] as Station.StationType)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -127,7 +188,6 @@ func _update_dynamic_camera(delta: float) -> void:
 	var target_fov: float = 36.0
 	var follow_lerp: float = 5.5
 
-	# Respiración muy sutil para que la cámara nunca se sienta congelada
 	var breath: Vector3 = Vector3(sin(_camera_time * 0.7) * 0.08, cos(_camera_time * 0.9) * 0.05, 0.0)
 
 	match _camera_mode:
@@ -184,92 +244,86 @@ func _update_guided_arrow() -> void:
 
 	if GameManager.is_shift_active and not GameManager.active_orders.is_empty():
 		var held: FoodItem = player.held_item
+		var first_recipe: String = String(GameManager.active_orders[0].get("recipe", "BURGER"))
 
-		var ready_grill: Station = _find_station(func(s: Station) -> bool:
-			return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.COOKED
+		# Cualquier estación caliente con comida lista para sacar antes de que se queme
+		var ready_cooker: Station = _find_station(func(s: Station) -> bool:
+			var is_hot: bool = s.station_type == Station.StationType.GRILL or s.station_type == Station.StationType.FRYER or s.station_type == Station.StationType.OVEN
+			return is_hot and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.COOKED
 		)
 
-		var first_order_recipe: String = String(GameManager.active_orders[0].get("recipe", "BURGER"))
-
 		if held != null:
-			var held_recipe: String = held.get_recipe_id()
-			var matches_any_order: bool = false
-			if held_recipe != "":
-				for ord: Dictionary in GameManager.active_orders:
-					if String(ord.get("recipe", "")) == held_recipe:
-						matches_any_order = true
-						break
-
-			if matches_any_order:
+			if _has_active_recipe(held.get_recipe_id()):
 				target_station = _find_station_by_type(Station.StationType.DELIVERY)
 				target_color = Color(0.26, 0.94, 0.42, 1.0)
-			elif held.item_type == FoodItem.ItemType.BURGER and _has_active_recipe("CHEESEBURGER"):
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
-				target_color = Color(1.0, 0.82, 0.16, 1.0)
 			elif held.is_burnt():
 				target_station = _find_station_by_type(Station.StationType.TRASH)
 				target_color = Color(1.0, 0.3, 0.24, 1.0)
-			elif held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.RAW:
+			elif held.can_be_chopped():
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.station_type == Station.StationType.CHOPPING_BOARD and s.current_item == null
+				)
+				target_color = Color(1.0, 0.82, 0.2, 1.0)
+			elif held.can_be_grilled():
 				target_station = _find_station(func(s: Station) -> bool:
 					return s.station_type == Station.StationType.GRILL and s.current_item == null
 				)
 				target_color = Color(1.0, 0.62, 0.16, 1.0)
-			elif held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.COOKED:
+			elif held.can_be_fried():
 				target_station = _find_station(func(s: Station) -> bool:
-					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
+					return s.station_type == Station.StationType.FRYER and s.current_item == null
 				)
-				if target_station == null:
-					target_station = _find_closest_empty_counter()
-			elif held.item_type == FoodItem.ItemType.BUN or held.item_type == FoodItem.ItemType.CHEESE:
+				target_color = Color(1.0, 0.72, 0.16, 1.0)
+			elif held.can_be_baked():
 				target_station = _find_station(func(s: Station) -> bool:
-					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
+					return s.station_type == Station.StationType.OVEN and s.current_item == null
 				)
-				if target_station == null:
-					target_station = _find_closest_empty_counter()
-			elif held.item_type == FoodItem.ItemType.PLATE:
-				if not held.has_cooked_meat and ready_grill != null:
-					target_station = ready_grill
-					target_color = Color(0.35, 0.96, 0.44, 1.0)
-				elif not held.has_bun:
-					target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
-				elif not held.has_cheese and first_order_recipe == "CHEESEBURGER":
+				target_color = Color(1.0, 0.52, 0.14, 1.0)
+			elif held.item_type == FoodItem.ItemType.DOUGH:
+				if not held.has_cheese:
 					target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
+				elif first_recipe == "PIZZA_PEPPERONI":
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_PEPPERONI)
 				else:
-					target_station = _find_station(func(s: Station) -> bool:
-						return s.station_type == Station.StationType.COUNTER and s.current_item != null and held.can_accept_ingredient(s.current_item)
-					)
-					if target_station == null:
-						target_station = _find_closest_empty_counter()
+					target_station = _find_closest_empty_counter()
+			elif held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER or held.item_type == FoodItem.ItemType.CHEESEBURGER:
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.current_item != null and held.can_accept_ingredient(s.current_item)
+				)
+				if target_station == null:
+					target_station = _find_closest_empty_counter()
+			else:
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
+				)
+				if target_station == null:
+					target_station = _find_closest_empty_counter()
 		else:
-			var ready_dish_counter: Station = _find_station(func(s: Station) -> bool:
-				return s.station_type == Station.StationType.COUNTER and s.current_item != null and _has_active_recipe(s.current_item.get_recipe_id())
+			var ready_dish: Station = _find_station(func(s: Station) -> bool:
+				return s.current_item != null and _has_active_recipe(s.current_item.get_recipe_id())
 			)
-			var any_cooking: bool = _find_station(func(s: Station) -> bool:
-				return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.RAW
-			) != null
-			var plate_on_counter: Station = _find_station(func(s: Station) -> bool:
-				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.PLATE
+			var raw_on_board: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.CHOPPING_BOARD and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.RAW
 			)
-
-			if ready_dish_counter != null:
-				target_station = ready_dish_counter
+			if ready_dish != null:
+				target_station = ready_dish
 				target_color = Color(0.26, 0.94, 0.42, 1.0)
-			elif ready_grill != null:
-				target_station = ready_grill
+			elif ready_cooker != null:
+				target_station = ready_cooker
 				target_color = Color(0.35, 0.96, 0.44, 1.0)
-			elif first_order_recipe == "SODA":
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_SODA)
-				target_color = Color(0.35, 0.88, 1.0, 1.0)
-			elif not any_cooking:
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_MEAT)
-				target_color = Color(1.0, 0.84, 0.16, 1.0)
-			elif plate_on_counter == null:
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_PLATE)
-				target_color = Color(0.45, 0.85, 1.0, 1.0)
-			elif not plate_on_counter.current_item.has_bun:
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
-			elif first_order_recipe == "CHEESEBURGER" and not plate_on_counter.current_item.has_cheese:
-				target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
+			elif raw_on_board != null:
+				target_station = raw_on_board
+				target_color = Color(1.0, 0.82, 0.2, 1.0)
+			else:
+				match first_recipe:
+					"SODA": target_station = _find_station_by_type(Station.StationType.DISPENSER_SODA)
+					"COFFEE": target_station = _find_station_by_type(Station.StationType.COFFEE_MACHINE)
+					"MILKSHAKE": target_station = _find_station_by_type(Station.StationType.BLENDER)
+					"FRIES": target_station = _find_station_by_type(Station.StationType.DISPENSER_POTATO)
+					"HOTDOG": target_station = _find_station_by_type(Station.StationType.DISPENSER_SAUSAGE)
+					"SALAD": target_station = _find_station_by_type(Station.StationType.DISPENSER_LETTUCE)
+					"PIZZA_MARGHERITA", "PIZZA_PEPPERONI": target_station = _find_station_by_type(Station.StationType.DISPENSER_DOUGH)
+					_: target_station = _find_station_by_type(Station.StationType.DISPENSER_MEAT)
 
 	for st: Station in _stations:
 		st.set_guide_active(st == target_station, target_color)
@@ -319,9 +373,9 @@ func _on_sfx_requested(sfx_name: String) -> void:
 	if sfx_name == "step":
 		asp.volume_db = -10.0
 		asp.pitch_scale = randf_range(0.88, 1.14)
-	elif sfx_name == "pickup":
+	elif sfx_name == "pickup" or sfx_name == "chop":
 		asp.volume_db = -3.0
-		asp.pitch_scale = randf_range(0.95, 1.05)
+		asp.pitch_scale = randf_range(0.92, 1.10)
 	else:
 		asp.volume_db = -3.0
 		asp.pitch_scale = 1.0
