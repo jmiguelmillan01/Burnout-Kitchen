@@ -1,0 +1,119 @@
+# 🍔 Burnout Kitchen
+
+> Juego 3D de cocina frenética low-poly estilo *Overcooked* y *PlateUp!*, desarrollado en **Godot 4.8 (Forward Plus + Jolt Physics)** con **99 modelos 3D artesanales en Blender 5.3**.
+
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8%20Forward%2B-478cbf?logo=godotengine&logoColor=white)
+![Blender 5.3](https://img.shields.io/badge/Blender-5.3%20GLB-f5792a?logo=blender&logoColor=white)
+![GDScript](https://img.shields.io/badge/GDScript-Typed-2ea44f)
+![Assets](https://img.shields.io/badge/3D%20Models-99%20GLB-e06c38)
+
+---
+
+## ✨ Características Principales
+
+- **4 cocinas jugables** con diseños dinámicos de estaciones y dificultad progresiva.
+- **11 recetas completas** con múltiples estaciones de preparación (*Plancha, Tabla de Picar, Freidora, Horno de Pizza, Cafetera Espresso y Licuadora de Malteadas*).
+- **5 modos de juego** combinables con cualquier cocina y dificultad, con récords persistentes por modo y nivel (`user://burnout_save.cfg`).
+- **Clientes VIP dorados (`×2 pts` y `+15s` / `+16s` extra)** y sistema de **rachas / combos** hasta `×2.0` con confeti 3D y popups flotantes.
+- **4 vistas de cámara suaves** (*Frontal, Seguimiento, Cenital y 3/4 Isométrica*) + zoom con rueda del ratón.
+- **Chef articulado low-poly** con animación de zancada, *squash & stretch*, partículas de polvo y *Dash* direccional.
+- **Restaurante y ciudad viva alrededor de la cocina:**
+  - Comedor cálido con mesas, cabinas, barra, patio exterior y **6 clientes animados** que celebran tus entregas.
+  - Barrio urbano completo con **12 edificios**, avenidas de doble carril, **semáforos sincronizados**, **10 vehículos con ruedas giratorias** y **8 peatones articulados** (incluido un paseador con su perrito Corgi).
+- **Audio completo:** música de cocina dinámica (se acelera en los últimos segundos y al subir oleadas) + 12 efectos de sonido (plancha, picado, campana, alerta, pasos, dash, reloj).
+
+---
+
+## 🎮 Modos de Juego
+
+| Modo | Reglas |
+| :--- | :--- |
+| **★ Clásico** | Turno de `2:00` min para sumar el mayor puntaje, lograr hasta 3 estrellas y batir tu récord. |
+| **♥ Infinito *(Supervivencia)*** | Sin límite de tiempo. Empiezas con **3 vidas (`♥ ♥ ♥`)** y subes de **oleada** cada 4 pedidos entregados; la velocidad aumenta progresivamente hasta quedarte sin vidas. |
+| **⏱ Rush *(Contrarreloj)*** | Empiezas con solo **45 segundos**. Cada entrega suma **`+8s`** (**`+16s`** si es VIP) y cada pedido expirado resta **`-5s`**. |
+| **⚡ Caos** | Turno de `2:00` min con **eventos sorpresa cada 22s**: *Llegó un Autobús* (+3 comandas), *Fuego al Máximo* (cocina/quema `×1.8`), *Hora Feliz* (`×2` puntos) y *Lluvia VIP*. |
+| **∞ Zen *(Práctica)*** | Sin reloj final, sin pedidos expirados, sin penalizaciones y la comida **nunca se quema**. Ideal para practicar las 11 recetas. |
+
+Todos los modos pueden jugarse en 3 dificultades: **Tranquilo**, **Normal** y **¡Burnout!** (`×1.25` puntos).
+
+---
+
+## 🍳 Niveles y Recetas
+
+| Nivel | Cocina | Recetas disponibles |
+| :---: | :--- | :--- |
+| **1** | **Food Truck** | Hamburguesa Clásica · Cheeseburger · Refresco |
+| **2** | **Burger & Fries** | Hamburguesa Deluxe · Cheeseburger · Papas Fritas · Hot Dog · Ensalada |
+| **3** | **Pizzería** | Pizza Margarita · Pizza Pepperoni · Ensalada · Café Espresso |
+| **4** | **Gran Bistró** | Burger Deluxe · Papas Fritas · Pizza Pepperoni · Hot Dog · Malteada · Café · Ensalada |
+
+---
+
+## 🕹️ Controles
+
+| Acción | Control |
+| :--- | :--- |
+| **Mover al chef** | `W A S D` o Flechas (relativo a la cámara activa) |
+| **Coger / Dejar / Picar / Cocinar / Entregar / Tirar** | `Clic Izquierdo` *(o `E` / `Espacio`)* |
+| **Dash / Sprint rápido** | `Clic Derecho` o `Shift` |
+| **Cambiar vista de cámara** | `C`, `Tab` o botón en el HUD |
+| **Zoom de cámara** | Rueda del ratón |
+| **Pausa / Volver** | `ESC` o `P` |
+
+---
+
+## 🗂️ Estructura del Proyecto
+
+```text
+Burnout Kitchen/
+├── project.godot              # Configuración Godot 4.8 (Forward Plus, Jolt Physics, InputMap)
+├── scenes/
+│   ├── MainMenu.tscn          # Menú principal 3D + pantalla "Prepara tu Turno", Cómo Jugar y Opciones
+│   ├── Main.tscn              # Cocina principal, iluminación mate SSAO y cámara multi-vista
+│   ├── Player.tscn            # Chef articulado con detección inteligente estilo Overcooked
+│   ├── Station.tscn           # 22 tipos de estaciones interactivas con pistas 3D y barras de progreso
+│   ├── FoodItem.tscn          # 24 tipos de ítems y ensamblado flexible de platos y pizzas
+│   ├── HUD.tscn               # Comandas 2D, reloj/puntaje, vidas/oleadas, eventos de Caos y pausa
+│   ├── RestaurantEnvironment.tscn  # Comedor, barra, patio y clientes animados
+│   └── CityEnvironment.tscn   # Ciudad low-poly, carreteras, edificios, tráfico y peatones
+├── scripts/
+│   ├── GameManager.gd         # Autoload global: 5 modos, 4 niveles, 11 recetas, VIP, combos y guardado
+│   ├── Main.gd                # Layout por nivel, 4 vistas de cámara, flecha guía, confeti y audio
+│   ├── Player.gd              # Movimiento relativo, Dash, rig procedural y targeting de esquinas
+│   ├── Station.gd             # Lógica de cocción, freidora, horno, picado, bebidas, entrega y basura
+│   ├── FoodItem.gd            # Máquina de estados de ingredientes y renderizado 3D modular
+│   ├── HUD.gd                 # Gestión de interfaz, tarjetas de pedidos, pausa y fin de turno
+│   ├── MainMenu.gd            # Lógica del menú principal, selección de partida y opciones
+│   ├── RestaurantEnvironment.gd # Animación y celebración de clientes del comedor
+│   └── CityEnvironment.gd     # Tráfico en 4 carriles, semáforos y caminata articulada de peatones
+├── assets/
+│   ├── models/                # 99 modelos 3D low-poly (.glb) exportados desde Blender 5.3
+│   ├── textures/              # Texturas seamless (suelo ajedrezado, madera, adoquín, asfalto, acera, césped)
+│   ├── ui/icons/              # 43 iconos 2D transparentes para comandas y HUD
+│   ├── audio/                 # 13 pistas y efectos de sonido (.wav)
+│   └── materials/             # Materiales compartidos (.tres)
+└── docs/                      # GDD, guías de recetas y prompts de arte de referencia
+```
+
+---
+
+## 🚀 Cómo Ejecutar el Proyecto
+
+1. Instala **Godot Engine 4.x** *(desarrollado y probado en Godot 4.8 Forward Plus)*.
+2. Clona el repositorio:
+   ```bash
+   git clone https://github.com/jmiguelmillan01/Burnout-Kitchen.git
+   ```
+3. Abre **Godot**, haz clic en **Importar** y selecciona el archivo `project.godot`.
+4. Presiona **`F5`** (o el botón **Play**) para iniciar desde `scenes/MainMenu.tscn`.
+
+---
+
+## 📄 Documentación Adicional
+
+- [Especificación técnica y GDD](burnout_kitchen_especificaci_n_t_cnica_y_gdd.md)
+- [Catálogo de recetas y contenido](docs/RECETAS_Y_CONTENIDO.md)
+- [Prompts de arte base](docs/PROMPTS_ARTE.md)
+- [Prompts de expansión de recetas](docs/PROMPTS_EXPANSION_RECETAS.md)
+- [Prompts de ambientación del restaurante](docs/PROMPTS_AMBIENTACION_RESTAURANTE.md)
+- [Prompts de entorno de ciudad viva](docs/PROMPTS_CIUDAD_ENTORNO.md)
