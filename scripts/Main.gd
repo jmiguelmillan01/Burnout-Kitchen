@@ -2,17 +2,17 @@ extends Node3D
 ## Escena principal: configura dinámicamente los 4 niveles de cocina, audio, cámara multi-vista, confeti y flecha guía.
 
 enum CameraMode {
-	ISOMETRIC_DYNAMIC,
-	CLOSE_FOLLOW,
 	FRONT_BISTRO,
+	CLOSE_FOLLOW,
 	TOP_DOWN,
+	ISOMETRIC_DYNAMIC,
 }
 
 const CAMERA_MODE_NAMES: Array[String] = [
-	"Isométrica",
-	"Seguimiento",
 	"Frontal",
+	"Seguimiento",
 	"Cenital",
+	"3/4 Isométrica",
 ]
 
 const SFX_STREAMS: Dictionary = {
@@ -30,7 +30,7 @@ const SFX_STREAMS: Dictionary = {
 }
 const MUSIC_STREAM: AudioStream = preload("res://assets/audio/music_kitchen.wav")
 
-var _camera_mode: CameraMode = CameraMode.ISOMETRIC_DYNAMIC
+var _camera_mode: CameraMode = CameraMode.FRONT_BISTRO
 var _camera_zoom: float = 1.0
 var _camera_smooth_pos: Vector3 = Vector3.ZERO
 var _camera_smooth_look: Vector3 = Vector3.ZERO
@@ -191,33 +191,33 @@ func _update_dynamic_camera(delta: float) -> void:
 	var breath: Vector3 = Vector3(sin(_camera_time * 0.7) * 0.08, cos(_camera_time * 0.9) * 0.05, 0.0)
 
 	match _camera_mode:
+		CameraMode.FRONT_BISTRO:
+			var offset_front: Vector3 = Vector3(0.0, 7.1, 8.1) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.32, 0.45, p_pos.z * 0.22 - 0.1)
+			target_pos = target_look + offset_front + breath
+			target_fov = 40.0
+			follow_lerp = 5.5
+
+		CameraMode.CLOSE_FOLLOW:
+			var offset_close: Vector3 = Vector3(0.0, 4.7, 5.1) * _camera_zoom
+			target_look = Vector3(p_pos.x, 0.72, p_pos.z) + p_fwd * 0.5
+			target_pos = Vector3(p_pos.x, 0.0, p_pos.z) + offset_close + breath * 0.5
+			target_fov = 44.0
+			follow_lerp = 7.0
+
+		CameraMode.TOP_DOWN:
+			var offset_top: Vector3 = Vector3(0.0, 11.4, 2.3) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.22, 0.2, p_pos.z * 0.22)
+			target_pos = target_look + offset_top
+			target_fov = 38.0
+			follow_lerp = 5.5
+
 		CameraMode.ISOMETRIC_DYNAMIC:
 			var offset_base: Vector3 = Vector3(-7.4, 9.1, 8.4) * _camera_zoom
 			target_look = Vector3(p_pos.x * 0.28 + 0.65, 0.35, p_pos.z * 0.28 + 0.15)
 			target_pos = target_look + offset_base + breath
 			target_fov = 38.0
 			follow_lerp = 5.0
-
-		CameraMode.CLOSE_FOLLOW:
-			var offset_close: Vector3 = Vector3(-3.3, 4.9, 4.1) * _camera_zoom
-			target_look = Vector3(p_pos.x, 0.75, p_pos.z) + p_fwd * 0.55
-			target_pos = Vector3(p_pos.x, 0.0, p_pos.z) + offset_close + breath * 0.5
-			target_fov = 44.0
-			follow_lerp = 7.0
-
-		CameraMode.FRONT_BISTRO:
-			var offset_front: Vector3 = Vector3(0.0, 6.9, 7.4) * _camera_zoom
-			target_look = Vector3(p_pos.x * 0.35, 0.45, p_pos.z * 0.22 - 0.15)
-			target_pos = target_look + offset_front + breath
-			target_fov = 41.0
-			follow_lerp = 5.5
-
-		CameraMode.TOP_DOWN:
-			var offset_top: Vector3 = Vector3(0.0, 11.2, 2.2) * _camera_zoom
-			target_look = Vector3(p_pos.x * 0.22, 0.2, p_pos.z * 0.22)
-			target_pos = target_look + offset_top
-			target_fov = 38.0
-			follow_lerp = 5.5
 
 	var weight: float = clampf(delta * follow_lerp, 0.0, 1.0)
 	_camera_smooth_pos = _camera_smooth_pos.lerp(target_pos, weight)

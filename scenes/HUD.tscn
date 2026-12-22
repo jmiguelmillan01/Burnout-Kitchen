@@ -475,7 +475,7 @@ theme_override_font_sizes/font_size = 15
 theme_override_styles/normal = SubResource("StyleBoxFlat_pause_hud_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_cream_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pause_hud_btn")
-text = "📷 Isométrica (C)"
+text = "📷 Frontal (C)"
 
 [node name="PauseHudButton" type="Button" parent="RootControl/TopBar/RightStats/QuickButtonsRow"]
 layout_mode = 2
