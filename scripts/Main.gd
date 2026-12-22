@@ -1,5 +1,19 @@
 extends Node3D
-## Escena principal: conecta jugador, HUD, efectos de sonido y sacudida de cámara.
+## Escena principal: conecta jugador, HUD, audio, cámara dinámica multi-vista y flecha guía intuitiva.
+
+enum CameraMode {
+	ISOMETRIC_DYNAMIC,
+	CLOSE_FOLLOW,
+	FRONT_BISTRO,
+	TOP_DOWN,
+}
+
+const CAMERA_MODE_NAMES: Array[String] = [
+	"Isométrica",
+	"Seguimiento",
+	"Frontal",
+	"Cenital",
+]
 
 const SFX_STREAMS: Dictionary = {
 	"bell": preload("res://assets/audio/bell.wav"),
@@ -11,20 +25,30 @@ const SFX_STREAMS: Dictionary = {
 	"shift_end": preload("res://assets/audio/shift_end.wav"),
 }
 
-var _camera_base_pos: Vector3 = Vector3.ZERO
+var _camera_mode: CameraMode = CameraMode.ISOMETRIC_DYNAMIC
+var _camera_zoom: float = 1.0
+var _camera_smooth_pos: Vector3 = Vector3.ZERO
+var _camera_smooth_look: Vector3 = Vector3.ZERO
+var _camera_time: float = 0.0
 var _shake_intensity: float = 0.0
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_index: int = 0
+var _stations: Array[Station] = []
 
 @onready var camera: Camera3D = $Camera3D
 @onready var player: Player = $Player
 @onready var hud: HUD = $HUD
+@onready var stations_root: Node3D = $Stations
 
 
 func _ready() -> void:
-	_camera_base_pos = camera.position
+	_camera_smooth_pos = camera.position
+	_camera_smooth_look = Vector3(0.1, 0.25, -0.15)
 
-	# Pool simple de AudioStreamPlayer para permitir sonidos superpuestos
+	for child: Node in stations_root.get_children():
+		if child is Station:
+			_stations.append(child as Station)
+
 	for i: int in range(8):
 		var asp: AudioStreamPlayer = AudioStreamPlayer.new()
 		asp.volume_db = -3.0
@@ -32,6 +56,9 @@ func _ready() -> void:
 		_sfx_players.append(asp)
 
 	player.held_item_changed.connect(hud.set_held_item)
+	hud.camera_cycle_requested.connect(cycle_camera_mode)
+	hud.set_camera_mode_text(CAMERA_MODE_NAMES[_camera_mode])
+
 	GameManager.sfx_requested.connect(_on_sfx_requested)
 	GameManager.food_burnt.connect(_on_food_burnt)
 	GameManager.order_expired.connect(_on_order_expired)
@@ -40,16 +67,199 @@ func _ready() -> void:
 	GameManager.start_shift()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not GameManager.is_shift_active:
+		return
+	if event.is_action_pressed("switch_camera"):
+		cycle_camera_mode()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_camera_zoom = clampf(_camera_zoom - 0.06, 0.78, 1.22)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_camera_zoom = clampf(_camera_zoom + 0.06, 0.78, 1.22)
+
+
+func cycle_camera_mode() -> void:
+	_camera_mode = ((_camera_mode + 1) % CAMERA_MODE_NAMES.size()) as CameraMode
+	_camera_zoom = 1.0
+	var mode_name: String = CAMERA_MODE_NAMES[_camera_mode]
+	hud.set_camera_mode_text(mode_name)
+	hud.show_camera_toast("📷 Vista: %s" % mode_name)
+	GameManager.play_sfx("pickup")
+
+
 func _process(delta: float) -> void:
+	_camera_time += delta
+	_update_dynamic_camera(delta)
+	_update_guided_arrow()
+
+
+func _update_dynamic_camera(delta: float) -> void:
+	var p_pos: Vector3 = player.global_position
+	var p_fwd: Vector3 = -player.global_transform.basis.z
+	p_fwd.y = 0.0
+	if p_fwd.length_squared() > 0.001:
+		p_fwd = p_fwd.normalized()
+
+	var target_pos: Vector3
+	var target_look: Vector3
+	var target_fov: float = 36.0
+	var follow_lerp: float = 5.5
+
+	# Respiración muy sutil para que la cámara nunca se sienta congelada
+	var breath: Vector3 = Vector3(sin(_camera_time * 0.7) * 0.08, cos(_camera_time * 0.9) * 0.05, 0.0)
+
+	match _camera_mode:
+		CameraMode.ISOMETRIC_DYNAMIC:
+			var offset_base: Vector3 = Vector3(-6.4, 8.1, 7.3) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.28, 0.35, p_pos.z * 0.28 - 0.1)
+			target_pos = target_look + offset_base + breath
+			target_fov = 36.0
+			follow_lerp = 5.0
+
+		CameraMode.CLOSE_FOLLOW:
+			var offset_close: Vector3 = Vector3(-3.3, 4.9, 4.1) * _camera_zoom
+			target_look = Vector3(p_pos.x, 0.75, p_pos.z) + p_fwd * 0.55
+			target_pos = Vector3(p_pos.x, 0.0, p_pos.z) + offset_close + breath * 0.5
+			target_fov = 44.0
+			follow_lerp = 7.0
+
+		CameraMode.FRONT_BISTRO:
+			var offset_front: Vector3 = Vector3(0.0, 6.9, 7.4) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.35, 0.45, p_pos.z * 0.22 - 0.15)
+			target_pos = target_look + offset_front + breath
+			target_fov = 41.0
+			follow_lerp = 5.5
+
+		CameraMode.TOP_DOWN:
+			var offset_top: Vector3 = Vector3(0.0, 11.2, 2.2) * _camera_zoom
+			target_look = Vector3(p_pos.x * 0.22, 0.2, p_pos.z * 0.22)
+			target_pos = target_look + offset_top
+			target_fov = 38.0
+			follow_lerp = 5.5
+
+	var weight: float = clampf(delta * follow_lerp, 0.0, 1.0)
+	_camera_smooth_pos = _camera_smooth_pos.lerp(target_pos, weight)
+	_camera_smooth_look = _camera_smooth_look.lerp(target_look, clampf(delta * (follow_lerp + 1.5), 0.0, 1.0))
+	camera.fov = lerpf(camera.fov, target_fov, clampf(delta * 6.0, 0.0, 1.0))
+
+	var shake_offset: Vector3 = Vector3.ZERO
 	if _shake_intensity > 0.001:
-		camera.position = _camera_base_pos + Vector3(
+		shake_offset = Vector3(
 			randf_range(-_shake_intensity, _shake_intensity),
 			randf_range(-_shake_intensity, _shake_intensity),
 			0.0
 		)
 		_shake_intensity = maxf(0.0, _shake_intensity - delta * 1.1)
-	else:
-		camera.position = _camera_base_pos
+
+	camera.global_position = _camera_smooth_pos + shake_offset
+	if camera.global_position.distance_squared_to(_camera_smooth_look) > 0.01:
+		camera.look_at(_camera_smooth_look, Vector3.UP)
+
+
+func _update_guided_arrow() -> void:
+	var target_station: Station = null
+	var target_color: Color = Color(1.0, 0.85, 0.18, 1.0)
+
+	if GameManager.is_shift_active and not GameManager.active_orders.is_empty():
+		var held: FoodItem = player.held_item
+
+		var ready_grill: Station = _find_station(func(s: Station) -> bool:
+			return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.COOKED
+		)
+
+		if held != null:
+			if held.item_type == FoodItem.ItemType.BURGER:
+				target_station = _find_station_by_type(Station.StationType.DELIVERY)
+				target_color = Color(0.26, 0.94, 0.42, 1.0)
+			elif held.is_burnt():
+				target_station = _find_station_by_type(Station.StationType.TRASH)
+				target_color = Color(1.0, 0.3, 0.24, 1.0)
+			elif held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.RAW:
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.station_type == Station.StationType.GRILL and s.current_item == null
+				)
+				target_color = Color(1.0, 0.62, 0.16, 1.0)
+			elif held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.COOKED:
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
+				)
+				if target_station == null:
+					target_station = _find_closest_empty_counter()
+			elif held.item_type == FoodItem.ItemType.BUN:
+				target_station = _find_station(func(s: Station) -> bool:
+					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
+				)
+				if target_station == null:
+					target_station = _find_closest_empty_counter()
+			elif held.item_type == FoodItem.ItemType.PLATE:
+				if not held.has_cooked_meat and ready_grill != null:
+					target_station = ready_grill
+					target_color = Color(0.35, 0.96, 0.44, 1.0)
+				elif not held.has_bun:
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
+				else:
+					target_station = _find_station(func(s: Station) -> bool:
+						return s.station_type == Station.StationType.COUNTER and s.current_item != null and held.can_accept_ingredient(s.current_item)
+					)
+					if target_station == null:
+						target_station = _find_closest_empty_counter()
+		else:
+			var ready_burger_counter: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.BURGER
+			)
+			var any_cooking: bool = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.RAW
+			) != null
+			var plate_on_counter: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.PLATE
+			)
+
+			if ready_burger_counter != null:
+				target_station = ready_burger_counter
+				target_color = Color(0.26, 0.94, 0.42, 1.0)
+			elif ready_grill != null:
+				target_station = ready_grill
+				target_color = Color(0.35, 0.96, 0.44, 1.0)
+			elif not any_cooking:
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_MEAT)
+				target_color = Color(1.0, 0.84, 0.16, 1.0)
+			elif plate_on_counter == null:
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_PLATE)
+				target_color = Color(0.45, 0.85, 1.0, 1.0)
+			elif not plate_on_counter.current_item.has_bun:
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
+
+	for st: Station in _stations:
+		st.set_guide_active(st == target_station, target_color)
+
+
+func _find_station(predicate: Callable) -> Station:
+	for st: Station in _stations:
+		if predicate.call(st):
+			return st
+	return null
+
+
+func _find_station_by_type(st_type: Station.StationType) -> Station:
+	for st: Station in _stations:
+		if st.station_type == st_type:
+			return st
+	return null
+
+
+func _find_closest_empty_counter() -> Station:
+	var best: Station = null
+	var best_dist: float = 999.0
+	for st: Station in _stations:
+		if st.station_type == Station.StationType.COUNTER and st.current_item == null:
+			var d: float = st.global_position.distance_to(player.global_position)
+			if d < best_dist:
+				best_dist = d
+				best = st
+	return best
 
 
 func _on_sfx_requested(sfx_name: String) -> void:
@@ -63,12 +273,12 @@ func _on_sfx_requested(sfx_name: String) -> void:
 
 
 func _on_food_burnt(_world_pos: Vector3) -> void:
-	_shake_intensity = maxf(_shake_intensity, 0.24)
+	_shake_intensity = maxf(_shake_intensity, 0.22)
 
 
 func _on_order_expired(_order: Dictionary) -> void:
-	_shake_intensity = maxf(_shake_intensity, 0.16)
+	_shake_intensity = maxf(_shake_intensity, 0.15)
 
 
 func _on_delivery_failed(_reason: String) -> void:
-	_shake_intensity = maxf(_shake_intensity, 0.14)
+	_shake_intensity = maxf(_shake_intensity, 0.13)

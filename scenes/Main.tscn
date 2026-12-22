@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="2_player"]
@@ -10,75 +10,123 @@
 [ext_resource type="PackedScene" path="res://assets/models/decor_spice_shelf.glb" id="8_spice_shelf"]
 [ext_resource type="PackedScene" path="res://assets/models/decor_clock.glb" id="9_clock"]
 [ext_resource type="PackedScene" path="res://assets/models/decor_lamp.glb" id="10_lamp"]
-[ext_resource type="PackedScene" path="res://assets/models/decor_chalkboard.glb" id="11_chalkboard"]
-[ext_resource type="PackedScene" path="res://assets/models/decor_plant.glb" id="12_plant"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_plant.glb" id="11_plant"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_hood.glb" id="12_hood"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_window.glb" id="13_window"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_door.glb" id="14_door"]
+[ext_resource type="PackedScene" path="res://assets/models/decor_condiments.glb" id="15_condiments"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
-sky_top_color = Color(0.95, 0.9, 0.82, 1)
-sky_horizon_color = Color(0.92, 0.85, 0.75, 1)
-ground_bottom_color = Color(0.84, 0.76, 0.65, 1)
-ground_horizon_color = Color(0.9, 0.83, 0.73, 1)
+sky_top_color = Color(0.32, 0.34, 0.37, 1)
+sky_horizon_color = Color(0.34, 0.36, 0.39, 1)
+ground_bottom_color = Color(0.28, 0.3, 0.33, 1)
+ground_horizon_color = Color(0.32, 0.34, 0.37, 1)
 
 [sub_resource type="Sky" id="Sky_env"]
 sky_material = SubResource("ProceduralSkyMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_kitchen"]
 background_mode = 1
-background_color = Color(0.94, 0.88, 0.79, 1)
+background_color = Color(0.33, 0.35, 0.38, 1)
 sky = SubResource("Sky_env")
 ambient_light_source = 2
-ambient_light_color = Color(1, 0.95, 0.88, 1)
-ambient_light_energy = 0.65
+ambient_light_color = Color(1, 0.96, 0.9, 1)
+ambient_light_energy = 0.72
 tonemap_mode = 2
 glow_enabled = true
-glow_intensity = 0.35
-glow_bloom = 0.12
+glow_intensity = 0.3
+glow_bloom = 0.1
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(14, 0.2, 12)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor_checkered"]
 albedo_texture = ExtResource("5_floor_tex")
-roughness = 0.58
-uv1_scale = Vector3(2.2, 1.8, 1)
+roughness = 0.56
+uv1_scale = Vector3(2.4, 1.9, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor_inner"]
 material = SubResource("StandardMaterial3D_floor_checkered")
 size = Vector2(8.2, 6.2)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor_outer"]
-albedo_color = Color(0.91, 0.84, 0.74, 1)
-roughness = 0.88
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_diorama_base"]
+albedo_color = Color(0.24, 0.21, 0.19, 1)
+roughness = 0.85
 
-[sub_resource type="BoxMesh" id="BoxMesh_floor_outer"]
-material = SubResource("StandardMaterial3D_floor_outer")
-size = Vector3(28, 0.1, 22)
+[sub_resource type="BoxMesh" id="BoxMesh_diorama_base"]
+material = SubResource("StandardMaterial3D_diorama_base")
+size = Vector3(8.6, 0.45, 6.6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_subway"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_upper"]
+albedo_color = Color(0.95, 0.89, 0.76, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_tile_band"]
+albedo_color = Color(0.84, 0.49, 0.35, 1)
 albedo_texture = ExtResource("6_wall_tex")
-roughness = 0.45
-uv1_scale = Vector3(3.2, 1.4, 1)
+roughness = 0.46
+uv1_scale = Vector3(3.6, 1.2, 1)
 uv1_triplanar = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_back_wall"]
-material = SubResource("StandardMaterial3D_wall_subway")
-size = Vector3(8.5, 2.5, 0.24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_side_wall"]
-material = SubResource("StandardMaterial3D_wall_subway")
-size = Vector3(0.24, 2.5, 6.4)
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_trim"]
-albedo_color = Color(0.55, 0.34, 0.16, 1)
-roughness = 0.55
+albedo_color = Color(0.49, 0.3, 0.15, 1)
+roughness = 0.54
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_wall_upper"]
+material = SubResource("StandardMaterial3D_wall_upper")
+size = Vector3(8.52, 1.45, 0.24)
+
+[sub_resource type="BoxMesh" id="BoxMesh_back_wall_lower"]
+material = SubResource("StandardMaterial3D_wall_tile_band")
+size = Vector3(8.52, 1.15, 0.26)
 
 [sub_resource type="BoxMesh" id="BoxMesh_back_trim"]
 material = SubResource("StandardMaterial3D_wall_trim")
-size = Vector3(8.66, 0.16, 0.32)
+size = Vector3(8.72, 0.18, 0.34)
 
-[sub_resource type="BoxMesh" id="BoxMesh_side_trim"]
+[sub_resource type="BoxMesh" id="BoxMesh_right_wall_upper"]
+material = SubResource("StandardMaterial3D_wall_upper")
+size = Vector3(0.24, 1.45, 6.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_right_wall_lower"]
+material = SubResource("StandardMaterial3D_wall_tile_band")
+size = Vector3(0.26, 1.15, 6.52)
+
+[sub_resource type="BoxMesh" id="BoxMesh_right_trim"]
 material = SubResource("StandardMaterial3D_wall_trim")
-size = Vector3(0.32, 0.16, 6.56)
+size = Vector3(0.34, 0.18, 6.72)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front_left_wall"]
+material = SubResource("StandardMaterial3D_wall_upper")
+size = Vector3(0.22, 1.02, 6.46)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front_left_trim"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(0.32, 0.14, 6.64)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front_right_wall"]
+material = SubResource("StandardMaterial3D_wall_upper")
+size = Vector3(8.46, 1.02, 0.22)
+
+[sub_resource type="BoxMesh" id="BoxMesh_front_right_trim"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(8.64, 0.14, 0.32)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar_tall"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(0.34, 2.7, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar_short"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(0.34, 1.18, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dado_back"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(8.56, 0.08, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_dado_right"]
+material = SubResource("StandardMaterial3D_wall_trim")
+size = Vector3(0.28, 0.08, 6.56)
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -87,27 +135,21 @@ script = ExtResource("1_main")
 environment = SubResource("Environment_kitchen")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.866025, -0.383022, 0.321394, 0, 0.642788, 0.766044, -0.5, -0.663414, 0.55667, 4, 9, 5)
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 5, 10, 6)
 light_color = Color(1, 0.95, 0.87, 1)
-light_energy = 1.15
+light_energy = 1.2
 shadow_enabled = true
-shadow_blur = 1.6
+shadow_blur = 1.8
 
-[node name="WarmLightLeft" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 2.55, -2.1)
-light_color = Color(1, 0.86, 0.62, 1)
-light_energy = 1.1
-omni_range = 6.5
-
-[node name="WarmLightRight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.55, -2.1)
-light_color = Color(1, 0.86, 0.62, 1)
-light_energy = 1.1
-omni_range = 6.5
+[node name="WarmFillLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.4, -0.8)
+light_color = Color(1, 0.88, 0.68, 1)
+light_energy = 1.35
+omni_range = 10.5
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.62595, 0.77987, 0, -0.77987, 0.62595, 0, 7.8, 6.2)
-fov = 46.0
+transform = Transform3D(0.75784, 0.40695, -0.50997, 0, 0.78163, 0.62373, 0.65244, -0.47269, 0.59235, -6.5, 8.3, 7.5)
+fov = 36.0
 
 [node name="KitchenFloor" type="StaticBody3D" parent="."]
 collision_layer = 1
@@ -121,59 +163,102 @@ shape = SubResource("BoxShape3D_floor")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.002, 0)
 mesh = SubResource("PlaneMesh_floor_inner")
 
-[node name="FloorOuter" type="MeshInstance3D" parent="KitchenFloor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
-mesh = SubResource("BoxMesh_floor_outer")
+[node name="DioramaBase" type="MeshInstance3D" parent="KitchenFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.23, 0)
+mesh = SubResource("BoxMesh_diorama_base")
 
 [node name="WallsAndDecor" type="Node3D" parent="."]
 
-[node name="BackWall" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -3.14)
-mesh = SubResource("BoxMesh_back_wall")
+[node name="BackWallLower" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -3.14)
+mesh = SubResource("BoxMesh_back_wall_lower")
+
+[node name="BackWallUpper" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.875, -3.14)
+mesh = SubResource("BoxMesh_back_wall_upper")
+
+[node name="BackWallDado" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -3.14)
+mesh = SubResource("BoxMesh_dado_back")
 
 [node name="BackWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, -3.14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, -3.14)
 mesh = SubResource("BoxMesh_back_trim")
 
-[node name="LeftWall" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 1.25, 0)
-mesh = SubResource("BoxMesh_side_wall")
+[node name="RightWallLower" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 0.575, 0)
+mesh = SubResource("BoxMesh_right_wall_lower")
 
-[node name="LeftWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 2.55, 0)
-mesh = SubResource("BoxMesh_side_trim")
+[node name="RightWallUpper" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.875, 0)
+mesh = SubResource("BoxMesh_right_wall_upper")
 
-[node name="RightWall" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.25, 0)
-mesh = SubResource("BoxMesh_side_wall")
+[node name="RightWallDado" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.15, 0)
+mesh = SubResource("BoxMesh_dado_right")
 
 [node name="RightWallTrim" type="MeshInstance3D" parent="WallsAndDecor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 2.55, 0)
-mesh = SubResource("BoxMesh_side_trim")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 2.66, 0)
+mesh = SubResource("BoxMesh_right_trim")
+
+[node name="FrontLeftHalfWall" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 0.51, 0)
+mesh = SubResource("BoxMesh_front_left_wall")
+
+[node name="FrontLeftTrim" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 1.07, 0)
+mesh = SubResource("BoxMesh_front_left_trim")
+
+[node name="FrontRightHalfWall" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.51, 3.14)
+mesh = SubResource("BoxMesh_front_right_wall")
+
+[node name="FrontRightTrim" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.07, 3.14)
+mesh = SubResource("BoxMesh_front_right_trim")
+
+[node name="PillarTopCorner" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.35, -3.14)
+mesh = SubResource("BoxMesh_pillar_tall")
+
+[node name="PillarLeftCorner" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 1.35, -3.14)
+mesh = SubResource("BoxMesh_pillar_tall")
+
+[node name="PillarRightCorner" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.14, 1.35, 3.14)
+mesh = SubResource("BoxMesh_pillar_tall")
+
+[node name="PillarFrontCorner" type="MeshInstance3D" parent="WallsAndDecor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.14, 0.59, 3.14)
+mesh = SubResource("BoxMesh_pillar_short")
+
+[node name="DecorHood" parent="WallsAndDecor" instance=ExtResource("12_hood")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 1.92, -2.98)
+
+[node name="DecorDoor" parent="WallsAndDecor" instance=ExtResource("14_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.0, -3.0)
+
+[node name="DecorWindow" parent="WallsAndDecor" instance=ExtResource("13_window")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.0, 1.75, -0.3)
 
 [node name="DecorPanRack" parent="WallsAndDecor" instance=ExtResource("7_pan_rack")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 1.65, -3.0)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.98, 1.5, 1.7)
 
 [node name="DecorClock" parent="WallsAndDecor" instance=ExtResource("9_clock")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 2.02, -3.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.15, -3.0)
 
 [node name="DecorSpiceShelf" parent="WallsAndDecor" instance=ExtResource("8_spice_shelf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.45, -3.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.58, -3.0)
 
-[node name="DecorChalkboard" parent="WallsAndDecor" instance=ExtResource("11_chalkboard")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.0, 1.72, -0.5)
+[node name="DecorLampBack" parent="WallsAndDecor" instance=ExtResource("10_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 2.55, -2.0)
 
-[node name="DecorLampLeft" parent="WallsAndDecor" instance=ExtResource("10_lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 2.38, -2.1)
+[node name="DecorPlantCorner" parent="WallsAndDecor" instance=ExtResource("11_plant")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 2.75, -3.14)
 
-[node name="DecorLampRight" parent="WallsAndDecor" instance=ExtResource("10_lamp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 2.38, -2.1)
-
-[node name="DecorPlantLeft" parent="WallsAndDecor" instance=ExtResource("12_plant")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 2.63, -3.14)
-
-[node name="DecorPlantRight" parent="WallsAndDecor" instance=ExtResource("12_plant")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 2.63, -3.14)
+[node name="DecorCondiments" parent="WallsAndDecor" instance=ExtResource("15_condiments")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.65, 0.905, 2.65)
 
 [node name="Stations" type="Node3D" parent="."]
 

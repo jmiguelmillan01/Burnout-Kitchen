@@ -1,6 +1,6 @@
 class_name Station
 extends StaticBody3D
-## Estación interactiva de cocina: mesón, dispensadores, plancha, entrega y basurero (con modelos 3D .glb).
+## Estación interactiva de cocina: mesón, dispensadores, plancha, entrega y basurero con prompts contextuales y flecha guía.
 
 enum StationType {
 	COUNTER,
@@ -35,11 +35,18 @@ var _is_highlighted: bool = false
 var _highlight_material: StandardMaterial3D = null
 var _bar_fill_material: StandardMaterial3D = null
 var _smoke_material: StandardMaterial3D = null
+var _arrow_material: StandardMaterial3D = null
+var _guide_base_y: float = 1.85
+var _guide_time: float = 0.0
 
 @onready var visuals: Node3D = $Visuals
 @onready var highlight_mesh: MeshInstance3D = $HighlightMesh
 @onready var place_point: Marker3D = $PlacePoint
 @onready var station_label: Label3D = $StationLabel
+@onready var action_hint_label: Label3D = $ActionHintLabel
+@onready var guide_arrow: Node3D = $GuideArrow
+@onready var arrow_head: MeshInstance3D = $GuideArrow/ArrowHead
+@onready var arrow_stem: MeshInstance3D = $GuideArrow/ArrowStem
 @onready var progress_root: Node3D = $ProgressRoot
 @onready var progress_fill: MeshInstance3D = $ProgressRoot/BarFill
 @onready var status_label: Label3D = $ProgressRoot/StatusLabel
@@ -51,11 +58,26 @@ func _ready() -> void:
 	_setup_station_appearance()
 	_setup_progress_bar()
 	highlight_mesh.visible = false
+	action_hint_label.visible = false
+	guide_arrow.visible = false
 	progress_root.visible = false
 	smoke_particles.emitting = false
 
 
 func _process(delta: float) -> void:
+	# Orientar barra de progreso hacia la cámara isométrica
+	if progress_root.visible:
+		var cam: Camera3D = get_viewport().get_camera_3d()
+		if cam != null:
+			progress_root.look_at(cam.global_position, Vector3.UP)
+			progress_root.rotate_y(PI)
+
+	# Animación de flecha guía flotante
+	if guide_arrow.visible:
+		_guide_time += delta * 5.2
+		guide_arrow.position.y = _guide_base_y + sin(_guide_time) * 0.14
+		guide_arrow.rotation.y += delta * 2.4
+
 	if station_type != StationType.GRILL:
 		return
 	if not GameManager.is_shift_active:
@@ -72,19 +94,95 @@ func _process(delta: float) -> void:
 func set_highlighted(enabled: bool) -> void:
 	_is_highlighted = enabled
 	highlight_mesh.visible = enabled
+	if not enabled:
+		action_hint_label.visible = false
 	if enabled and _highlight_material != null:
-		_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+		_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
 		_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
 
 
-func interact(player: Player) -> void:
-	# Alternativa inteligente para teclado (E / Espacio)
-	if not interact_pickup(player):
-		interact_place(player)
+func set_guide_active(active: bool, arrow_color: Color = Color(1.0, 0.84, 0.16, 1.0)) -> void:
+	guide_arrow.visible = active
+	if active and _arrow_material != null:
+		_arrow_material.albedo_color = arrow_color
+
+
+func update_action_hint(player: Player) -> void:
+	if not _is_highlighted or player == null:
+		action_hint_label.visible = false
+		return
+
+	var hint_text: String = ""
+	var hint_color: Color = Color(1.0, 0.96, 0.65, 1.0)
+	var held: FoodItem = player.held_item
+
+	match station_type:
+		StationType.DISPENSER_MEAT:
+			if held == null:
+				hint_text = "[Clic Izq] Coger Carne"
+		StationType.DISPENSER_BUN:
+			if held == null:
+				hint_text = "[Clic Izq] Coger Pan"
+			elif held.item_type == FoodItem.ItemType.PLATE and not held.has_bun:
+				hint_text = "[Clic Izq] Poner Pan en Plato"
+				hint_color = Color(0.55, 1.0, 0.58, 1.0)
+		StationType.DISPENSER_PLATE:
+			if held == null:
+				hint_text = "[Clic Izq] Coger Plato"
+		StationType.COUNTER:
+			if held != null and current_item == null:
+				hint_text = "[Clic Izq] Dejar aquí"
+			elif held == null and current_item != null:
+				hint_text = "[Clic Izq] Coger %s" % current_item.get_display_name()
+			elif held != null and current_item != null:
+				if current_item.can_accept_ingredient(held):
+					hint_text = "[Clic Izq] Armar en Plato"
+					hint_color = Color(0.55, 1.0, 0.58, 1.0)
+				elif held.can_accept_ingredient(current_item):
+					hint_text = "[Clic Izq] Poner en tu Plato"
+					hint_color = Color(0.55, 1.0, 0.58, 1.0)
+		StationType.GRILL:
+			if current_item == null and held != null and held.item_type == FoodItem.ItemType.MEAT and held.cook_state == FoodItem.CookState.RAW:
+				hint_text = "[Clic Izq] Cocinar Carne (4s)"
+				hint_color = Color(1.0, 0.78, 0.35, 1.0)
+			elif current_item != null:
+				if held == null:
+					if current_item.cook_state == FoodItem.CookState.COOKED:
+						hint_text = "[Clic Izq] ¡Sacar Carne Lista!"
+						hint_color = Color(0.45, 1.0, 0.48, 1.0)
+					elif current_item.cook_state == FoodItem.CookState.BURNT:
+						hint_text = "[Clic Izq] Sacar Carne Quemada"
+						hint_color = Color(1.0, 0.38, 0.34, 1.0)
+					else:
+						hint_text = "Cocinando... ([Clic Izq] Sacar)"
+				elif held.can_accept_ingredient(current_item):
+					hint_text = "[Clic Izq] ¡Emplatar Carne Lista!"
+					hint_color = Color(0.45, 1.0, 0.48, 1.0)
+		StationType.DELIVERY:
+			if held != null:
+				if held.item_type == FoodItem.ItemType.BURGER:
+					hint_text = "[Clic Izq] ¡ENTREGAR PEDIDO!"
+					hint_color = Color(0.38, 1.0, 0.48, 1.0)
+				else:
+					hint_text = "Falta armar Hamburguesa completa"
+					hint_color = Color(1.0, 0.5, 0.4, 1.0)
+		StationType.TRASH:
+			if held != null:
+				hint_text = "[Clic Izq] Tirar a la Basura"
+				hint_color = Color(1.0, 0.48, 0.38, 1.0)
+
+	action_hint_label.visible = hint_text != ""
+	action_hint_label.text = hint_text
+	action_hint_label.modulate = hint_color
+
+
+func interact(player: Player) -> bool:
+	if interact_pickup(player):
+		return true
+	return interact_place(player)
 
 
 func interact_pickup(player: Player) -> bool:
-	## Clic izquierdo: coger / recoger ingredientes, platos o comida de estaciones.
 	match station_type:
 		StationType.DISPENSER_BUN:
 			return _handle_dispenser(player, FoodItem.ItemType.BUN)
@@ -100,7 +198,6 @@ func interact_pickup(player: Player) -> bool:
 
 
 func interact_place(player: Player) -> bool:
-	## Clic derecho: dejar / colocar en mesón o plancha, entregar pedido o tirar a la basura.
 	match station_type:
 		StationType.COUNTER:
 			return _handle_counter_place(player)
@@ -169,7 +266,6 @@ func _handle_counter_pickup(player: Player) -> bool:
 		GameManager.play_sfx("pickup")
 		return true
 
-	# Si el jugador lleva un plato, puede recoger un ingrediente del mesón directamente al plato
 	if player.held_item.can_accept_ingredient(current_item):
 		var on_counter: FoodItem = take_item()
 		if player.held_item.add_ingredient(on_counter):
@@ -192,7 +288,6 @@ func _handle_counter_place(player: Player) -> bool:
 		GameManager.play_sfx("pickup")
 		return true
 
-	# Si hay un plato en el mesón, dejar el ingrediente del jugador sobre el plato
 	if current_item.can_accept_ingredient(player.held_item):
 		var held: FoodItem = player.release_item()
 		if current_item.add_ingredient(held):
@@ -367,6 +462,12 @@ func _setup_progress_bar() -> void:
 		mesh_copy.surface_set_material(0, _smoke_material)
 		smoke_particles.mesh = mesh_copy
 
+	_arrow_material = StandardMaterial3D.new()
+	_arrow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_arrow_material.albedo_color = Color(1.0, 0.84, 0.16, 1.0)
+	arrow_head.material_override = _arrow_material
+	arrow_stem.material_override = _arrow_material
+
 
 func _setup_station_appearance() -> void:
 	for child: Node in visuals.get_children():
@@ -379,19 +480,23 @@ func _setup_station_appearance() -> void:
 
 	_highlight_material = StandardMaterial3D.new()
 	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+	_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
 	_highlight_material.emission_enabled = true
 	_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
 	_highlight_material.emission_energy_multiplier = 1.6
 	highlight_mesh.material_override = _highlight_material
 
 	station_label.visible = true
-	station_label.position.y = 1.28
+	station_label.position.y = 1.24
+	action_hint_label.position.y = 1.54
+	_guide_base_y = 1.88
 	place_point.position.y = 0.905
 
 	match station_type:
 		StationType.COUNTER:
 			station_label.visible = false
+			action_hint_label.position.y = 1.38
+			_guide_base_y = 1.72
 		StationType.DISPENSER_BUN:
 			station_label.text = "PAN"
 		StationType.DISPENSER_MEAT:
@@ -400,14 +505,18 @@ func _setup_station_appearance() -> void:
 			station_label.text = "PLATOS"
 		StationType.GRILL:
 			station_label.text = "PLANCHA"
-			station_label.position.y = 1.32
+			station_label.position.y = 1.28
+			action_hint_label.position.y = 1.98
+			_guide_base_y = 2.15
 			place_point.position.y = 0.92
 		StationType.DELIVERY:
 			station_label.text = "ENTREGA"
 			station_label.position.y = 2.02
+			action_hint_label.position.y = 2.34
+			_guide_base_y = 2.58
 		StationType.TRASH:
 			station_label.text = "BASURA"
-			station_label.position.y = 1.24
+			station_label.position.y = 1.22
 			highlight_mesh.scale = Vector3(0.8, 1.0, 0.8)
 
 
@@ -421,7 +530,7 @@ func _flash_feedback(flash_color: Color) -> void:
 	tw.tween_interval(0.32)
 	tw.tween_callback(func() -> void:
 		if _is_highlighted:
-			_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.42)
+			_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
 			_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
 			highlight_mesh.visible = true
 		else:

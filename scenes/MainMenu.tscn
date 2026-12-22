@@ -684,7 +684,7 @@ text = "¡Cuidado! Si dejas la carne 8 segundos en la plancha se quema. Tírala 
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.2, 0.12, 1)
 theme_override_font_sizes/font_size = 16
-text = "Controles:   WASD / Flechas = Mover   •   Clic Izq = Coger   •   Clic Der = Dejar   •   ESC = Pausa"
+text = "Controles:   WASD / Flechas = Mover   •   Clic Izq = Coger / Dejar   •   C = Cámara   •   ESC = Pausa"
 horizontal_alignment = 1
 
 [node name="CloseHowToButton" type="Button" parent="MenuCanvas/Root/HowToPlayOverlay/Center/Card/VBox"]

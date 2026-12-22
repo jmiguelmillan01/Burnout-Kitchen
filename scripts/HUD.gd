@@ -1,6 +1,8 @@
 class_name HUD
 extends CanvasLayer
-## Interfaz en partida: comandas con iconos 2D, reloj/puntaje, objeto en mano, Menú de Pausa y Fin de Turno.
+## Interfaz en partida: comandas con iconos 2D, reloj/puntaje, objeto en mano, cámara, Menú de Pausa y Fin de Turno.
+
+signal camera_cycle_requested()
 
 const ICONS: Dictionary = {
 	"plate": preload("res://assets/ui/icons/icon_plate.png"),
@@ -21,9 +23,10 @@ var _toast_tween: Tween = null
 var _is_paused: bool = false
 
 @onready var orders_container: HBoxContainer = $RootControl/TopBar/OrdersContainer
-@onready var timer_label: Label = $RootControl/TopBar/RightStats/ClockBadge/ClockHBox/TimerLabel
-@onready var score_label: Label = $RootControl/TopBar/RightStats/ScoreBadge/ScoreHBox/ScoreLabel
-@onready var pause_hud_btn: Button = $RootControl/TopBar/RightStats/PauseHudButton
+@onready var timer_label: Label = $RootControl/TopBar/RightStats/SignsRow/ClockBadge/ClockHBox/TimerLabel
+@onready var score_label: Label = $RootControl/TopBar/RightStats/SignsRow/ScoreBadge/ScoreHBox/ScoreLabel
+@onready var pause_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/PauseHudButton
+@onready var camera_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/CameraHudButton
 @onready var toast_label: Label = $RootControl/ToastLabel
 @onready var held_item_icon: TextureRect = $RootControl/HeldItemBadge/HeldHBox/HeldIcon
 @onready var held_item_label: Label = $RootControl/HeldItemBadge/HeldHBox/HeldItemLabel
@@ -70,6 +73,7 @@ func _ready() -> void:
 	GameManager.shift_ended.connect(_on_shift_ended)
 
 	pause_hud_btn.pressed.connect(_on_toggle_pause)
+	camera_hud_btn.pressed.connect(_on_camera_button_pressed)
 	resume_button.pressed.connect(_on_resume_pressed)
 	restart_pause_button.pressed.connect(_on_retry_pressed)
 	main_menu_pause_button.pressed.connect(_on_main_menu_pressed)
@@ -119,6 +123,19 @@ func set_held_item(item_label: String, icon_key: String) -> void:
 		held_item_icon.visible = false
 
 
+func set_camera_mode_text(mode_name: String) -> void:
+	camera_hud_btn.text = "📷 %s (C)" % mode_name
+
+
+func show_camera_toast(message: String) -> void:
+	_show_toast(message, Color(0.98, 0.9, 0.55, 1.0))
+
+
+func _on_camera_button_pressed() -> void:
+	if not _is_paused:
+		camera_cycle_requested.emit()
+
+
 func _on_toggle_pause() -> void:
 	_play_ui_click()
 	_set_paused(not _is_paused)
@@ -156,7 +173,7 @@ func _on_shift_started() -> void:
 	_set_paused(false)
 	end_shift_overlay.visible = false
 	score_label.text = "0 PTS"
-	timer_label.modulate = Color(0.24, 0.14, 0.07, 1.0)
+	timer_label.modulate = Color.WHITE
 	_rebuild_order_cards(GameManager.active_orders)
 
 
@@ -175,9 +192,9 @@ func _on_time_changed(time_left: float) -> void:
 	timer_label.text = "%02d:%02d" % [mins, secs]
 	if time_left <= 15.0:
 		var pulse: float = 0.65 + 0.35 * absf(sin(Time.get_ticks_msec() * 0.01))
-		timer_label.modulate = Color(0.92, 0.16 * pulse, 0.12 * pulse, 1.0)
+		timer_label.modulate = Color(1.0, 0.32 * pulse, 0.26 * pulse, 1.0)
 	else:
-		timer_label.modulate = Color(0.24, 0.14, 0.07, 1.0)
+		timer_label.modulate = Color.WHITE
 
 
 func _on_orders_updated(orders: Array[Dictionary]) -> void:
@@ -260,6 +277,18 @@ func _create_order_card(order: Dictionary) -> PanelContainer:
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 	card.add_child(vbox)
+
+	# Pinza metálica decorativa arriba de la comanda
+	var clip: Panel = Panel.new()
+	clip.custom_minimum_size = Vector2(44, 10)
+	clip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var clip_style: StyleBoxFlat = StyleBoxFlat.new()
+	clip_style.bg_color = Color(0.64, 0.68, 0.72, 1.0)
+	clip_style.border_color = Color(0.3, 0.33, 0.36, 1.0)
+	clip_style.set_border_width_all(1)
+	clip_style.set_corner_radius_all(4)
+	clip.add_theme_stylebox_override("panel", clip_style)
+	vbox.add_child(clip)
 
 	# Encabezado: #ID + icono grande de hamburguesa
 	var top_row: HBoxContainer = HBoxContainer.new()

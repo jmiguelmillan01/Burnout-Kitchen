@@ -235,6 +235,7 @@ func _ensure_input_map() -> void:
 		"move_right": [KEY_D, KEY_RIGHT],
 		"interact": [KEY_E, KEY_SPACE],
 		"pause": [KEY_ESCAPE, KEY_P],
+		"switch_camera": [KEY_C, KEY_TAB],
 	}
 	for action_name: String in bindings.keys():
 		if not InputMap.has_action(action_name):
