@@ -15,6 +15,9 @@ signal sfx_requested(sfx_name: String)
 signal music_setting_changed(enabled: bool)
 signal shift_started()
 signal shift_ended(summary: Dictionary)
+signal lives_changed(lives: int, max_lives: int)
+signal wave_changed(wave: int)
+signal chaos_event_changed(event_id: String, title: String, subtitle: String, time_left: float)
 
 enum Difficulty {
 	RELAXED,
@@ -22,8 +25,76 @@ enum Difficulty {
 	BURNOUT,
 }
 
+enum GameMode {
+	CLASSIC,
+	SURVIVAL,
+	TIME_ATTACK,
+	CHAOS,
+	ZEN,
+}
+
+const MODE_CONFIG: Dictionary = {
+	GameMode.CLASSIC: {
+		"name": "Clásico",
+		"icon": "🍳",
+		"subtitle": "Turno de 2:00 min — Suma puntos y consigue 3 estrellas",
+	},
+	GameMode.SURVIVAL: {
+		"name": "Infinito",
+		"icon": "❤️",
+		"subtitle": "3 vidas y oleadas cada vez más rápidas sin límite de tiempo",
+	},
+	GameMode.TIME_ATTACK: {
+		"name": "Rush",
+		"icon": "⏱️",
+		"subtitle": "Empiezas con 45s — Cada entrega suma +8s (+16s VIP)",
+	},
+	GameMode.CHAOS: {
+		"name": "Caos",
+		"icon": "⚡",
+		"subtitle": "Eventos sorpresa cada 22s: ¡Bus, Fuego x1.8, Hora Feliz y VIP!",
+	},
+	GameMode.ZEN: {
+		"name": "Zen",
+		"icon": "🌿",
+		"subtitle": "Sin reloj, sin quemados y sin penalizaciones — Practica a tu ritmo",
+	},
+}
+
+const CHAOS_EVENTS: Array[Dictionary] = [
+	{
+		"id": "BUS_ARRIVED",
+		"title": "🚌 ¡LLEGÓ UN AUTOBÚS!",
+		"subtitle": "+3 pedidos de golpe en la barra",
+		"duration": 9.0,
+	},
+	{
+		"id": "TURBO_HEAT",
+		"title": "🔥 ¡FUEGO AL MÁXIMO!",
+		"subtitle": "Plancha, freidora y horno ×1.8 velocidad",
+		"duration": 14.0,
+	},
+	{
+		"id": "HAPPY_HOUR",
+		"title": "✨ ¡HORA FELIZ ×2!",
+		"subtitle": "Todos los platos valen el doble de puntos",
+		"duration": 14.0,
+	},
+	{
+		"id": "VIP_WAVE",
+		"title": "👑 ¡LLUVIA DE CLIENTES VIP!",
+		"subtitle": "Los próximos pedidos son VIP dorados",
+		"duration": 14.0,
+	},
+]
+
 const SAVE_PATH: String = "user://burnout_save.cfg"
 const SHIFT_DURATION: float = 120.0
+const RUSH_START_DURATION: float = 45.0
+const RUSH_DELIVERY_BONUS: float = 8.0
+const RUSH_VIP_BONUS: float = 16.0
+const RUSH_EXPIRE_PENALTY: float = 5.0
+const SURVIVAL_MAX_LIVES: int = 3
 const MAX_ACTIVE_ORDERS: int = 4
 const POINTS_DELIVERY_MAX_BONUS: int = 50
 const PENALTY_WRONG_DELIVERY: int = -25
@@ -161,17 +232,32 @@ const LEVEL_CONFIG: Dictionary = {
 }
 
 var current_level: int = 1
+var current_mode: GameMode = GameMode.CLASSIC
 var score: int = 0
 var best_score: int = 0
 var level_best_scores: Dictionary = {1: 0, 2: 0, 3: 0, 4: 0}
+var mode_best_scores: Dictionary = {}
 var difficulty: Difficulty = Difficulty.NORMAL
 var combo_streak: int = 0
 var best_combo: int = 0
 var time_left: float = SHIFT_DURATION
+var elapsed_time: float = 0.0
 var is_shift_active: bool = false
 var master_volume: float = 0.85
 var is_muted: bool = false
 var music_enabled: bool = true
+
+# Estado de modos especiales
+var lives: int = SURVIVAL_MAX_LIVES
+var current_wave: int = 1
+var cook_speed_multiplier: float = 1.0
+var chaos_points_multiplier: float = 1.0
+var active_chaos_event_id: String = ""
+var _active_chaos_title: String = ""
+var _active_chaos_subtitle: String = ""
+var _chaos_event_time_left: float = 0.0
+var _chaos_next_timer: float = 20.0
+var _last_chaos_idx: int = -1
 
 var active_orders: Array[Dictionary] = []
 var orders_delivered: int = 0
@@ -195,45 +281,154 @@ func _process(delta: float) -> void:
 	if not is_shift_active:
 		return
 
-	time_left = maxf(0.0, time_left - delta)
-	time_changed.emit(time_left)
+	elapsed_time += delta
 
-	if time_left <= 0.0:
-		_finish_shift()
-		return
+	# Reloj según modo de juego
+	if current_mode == GameMode.SURVIVAL:
+		time_left = elapsed_time
+		time_changed.emit(time_left)
+	elif current_mode == GameMode.ZEN:
+		time_left = elapsed_time
+		time_changed.emit(time_left)
+	else:
+		time_left = maxf(0.0, time_left - delta)
+		time_changed.emit(time_left)
+		if time_left <= 0.0:
+			_finish_shift()
+			return
 
-	var expired_indices: Array[int] = []
-	for i: int in range(active_orders.size()):
-		var order: Dictionary = active_orders[i]
-		order["time_left"] = float(order["time_left"]) - delta
-		if float(order["time_left"]) <= 0.0:
-			expired_indices.append(i)
+	# Eventos aleatorios en modo Caos
+	if current_mode == GameMode.CHAOS:
+		_process_chaos_events(delta)
 
-	if not expired_indices.is_empty():
-		expired_indices.reverse()
-		for idx: int in expired_indices:
-			var expired: Dictionary = active_orders[idx]
-			active_orders.remove_at(idx)
-			orders_missed += 1
-			_reset_combo()
-			_add_score(PENALTY_EXPIRED_ORDER, "Pedido perdido")
-			order_expired.emit(expired)
-			play_sfx("error")
-		orders_updated.emit(active_orders)
+	# Paciencia de pedidos (en modo Zen nunca expiran)
+	if current_mode != GameMode.ZEN:
+		var expired_indices: Array[int] = []
+		for i: int in range(active_orders.size()):
+			var order: Dictionary = active_orders[i]
+			order["time_left"] = float(order["time_left"]) - delta
+			if float(order["time_left"]) <= 0.0:
+				expired_indices.append(i)
+
+		if not expired_indices.is_empty():
+			expired_indices.reverse()
+			for idx: int in expired_indices:
+				var expired: Dictionary = active_orders[idx]
+				active_orders.remove_at(idx)
+				orders_missed += 1
+				_reset_combo()
+				_add_score(PENALTY_EXPIRED_ORDER, "Pedido perdido")
+				order_expired.emit(expired)
+				play_sfx("error")
+				if current_mode == GameMode.TIME_ATTACK:
+					time_left = maxf(0.0, time_left - RUSH_EXPIRE_PENALTY)
+					time_changed.emit(time_left)
+				elif current_mode == GameMode.SURVIVAL:
+					_lose_survival_life()
+					if not is_shift_active:
+						return
+			orders_updated.emit(active_orders)
 
 	_spawn_timer -= delta
 	if _spawn_timer <= 0.0:
 		if active_orders.size() < MAX_ACTIVE_ORDERS:
 			_spawn_order()
-		var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
-		_spawn_timer = _rng.randf_range(float(cfg["spawn_min"]), float(cfg["spawn_max"]))
+		_spawn_timer = _get_next_spawn_interval()
+
+
+func _get_next_spawn_interval() -> float:
+	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
+	var base_min: float = float(cfg["spawn_min"])
+	var base_max: float = float(cfg["spawn_max"])
+	var mult: float = 1.0
+	if current_mode == GameMode.SURVIVAL:
+		mult = maxf(0.45, 1.0 - float(current_wave - 1) * 0.08)
+	elif current_mode == GameMode.TIME_ATTACK:
+		mult = 0.78
+	elif current_mode == GameMode.ZEN:
+		mult = 1.1
+	return _rng.randf_range(base_min * mult, base_max * mult)
+
+
+func _lose_survival_life() -> void:
+	lives = maxi(0, lives - 1)
+	lives_changed.emit(lives, SURVIVAL_MAX_LIVES)
+	if lives <= 0:
+		_finish_shift()
+
+
+func _process_chaos_events(delta: float) -> void:
+	if active_chaos_event_id != "":
+		_chaos_event_time_left -= delta
+		if _chaos_event_time_left <= 0.0:
+			_clear_chaos_event()
+		else:
+			chaos_event_changed.emit(active_chaos_event_id, _active_chaos_title, _active_chaos_subtitle, _chaos_event_time_left)
+		return
+
+	_chaos_next_timer -= delta
+	if _chaos_next_timer <= 0.0:
+		_trigger_random_chaos_event()
+		_chaos_next_timer = 22.0
+
+
+func _trigger_random_chaos_event() -> void:
+	var idx: int = _rng.randi_range(0, CHAOS_EVENTS.size() - 1)
+	if idx == _last_chaos_idx:
+		idx = (idx + 1) % CHAOS_EVENTS.size()
+	_last_chaos_idx = idx
+
+	var ev: Dictionary = CHAOS_EVENTS[idx]
+	active_chaos_event_id = String(ev["id"])
+	_active_chaos_title = String(ev["title"])
+	_active_chaos_subtitle = String(ev["subtitle"])
+	_chaos_event_time_left = float(ev["duration"])
+
+	cook_speed_multiplier = 1.8 if active_chaos_event_id == "TURBO_HEAT" else 1.0
+	chaos_points_multiplier = 2.0 if active_chaos_event_id == "HAPPY_HOUR" else 1.0
+
+	if active_chaos_event_id == "BUS_ARRIVED":
+		var spawned: int = 0
+		while active_orders.size() < MAX_ACTIVE_ORDERS and spawned < 3:
+			_spawn_order()
+			spawned += 1
+	elif active_chaos_event_id == "VIP_WAVE":
+		if active_orders.size() < MAX_ACTIVE_ORDERS:
+			_spawn_order()
+
+	play_sfx("alert")
+	chaos_event_changed.emit(active_chaos_event_id, _active_chaos_title, _active_chaos_subtitle, _chaos_event_time_left)
+
+
+func _clear_chaos_event() -> void:
+	active_chaos_event_id = ""
+	_active_chaos_title = ""
+	_active_chaos_subtitle = ""
+	_chaos_event_time_left = 0.0
+	cook_speed_multiplier = 1.0
+	chaos_points_multiplier = 1.0
+	chaos_event_changed.emit("", "", "", 0.0)
 
 
 func start_shift() -> void:
 	score = 0
 	combo_streak = 0
 	best_combo = 0
-	time_left = SHIFT_DURATION
+	elapsed_time = 0.0
+	lives = SURVIVAL_MAX_LIVES
+	current_wave = 1
+	_clear_chaos_event()
+	_chaos_next_timer = 18.0
+	_last_chaos_idx = -1
+
+	match current_mode:
+		GameMode.TIME_ATTACK:
+			time_left = RUSH_START_DURATION
+		GameMode.SURVIVAL, GameMode.ZEN:
+			time_left = 0.0
+		_:
+			time_left = SHIFT_DURATION
+
 	is_shift_active = true
 	active_orders.clear()
 	orders_delivered = 0
@@ -241,16 +436,40 @@ func start_shift() -> void:
 	items_burnt = 0
 	wrong_deliveries = 0
 	_next_order_id = 1
-	best_score = int(level_best_scores.get(current_level, 0))
+	best_score = get_best_score_for_mode_and_level(current_mode, current_level)
 
 	shift_started.emit()
 	score_changed.emit(score, 0, "")
 	combo_changed.emit(0, 1.0)
+	lives_changed.emit(lives, SURVIVAL_MAX_LIVES)
+	wave_changed.emit(current_wave)
 	time_changed.emit(time_left)
 
 	_spawn_order()
-	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
-	_spawn_timer = _rng.randf_range(float(cfg["spawn_min"]), float(cfg["spawn_max"]))
+	_spawn_timer = _get_next_spawn_interval()
+
+
+func set_mode(mode: GameMode) -> void:
+	current_mode = mode
+	best_score = get_best_score_for_mode_and_level(current_mode, current_level)
+
+
+func get_mode_info(mode: int = -1) -> Dictionary:
+	var m: GameMode = current_mode if mode < 0 else (mode as GameMode)
+	return MODE_CONFIG.get(m, MODE_CONFIG[GameMode.CLASSIC]) as Dictionary
+
+
+func get_best_score_for_mode_and_level(mode: GameMode, level_id: int) -> int:
+	var key: String = "%d_%d" % [int(mode), level_id]
+	if mode_best_scores.has(key):
+		return int(mode_best_scores[key])
+	if mode == GameMode.CLASSIC:
+		return int(level_best_scores.get(level_id, 0))
+	return 0
+
+
+func is_timed_countdown_mode() -> bool:
+	return current_mode == GameMode.CLASSIC or current_mode == GameMode.TIME_ATTACK or current_mode == GameMode.CHAOS
 
 
 func restart_shift() -> void:
@@ -271,7 +490,7 @@ func go_to_main_menu() -> void:
 
 func set_level(level_id: int) -> void:
 	current_level = clampi(level_id, 1, 4)
-	best_score = int(level_best_scores.get(current_level, 0))
+	best_score = get_best_score_for_mode_and_level(current_mode, current_level)
 
 
 func get_level_info(level_id: int = -1) -> Dictionary:
@@ -337,17 +556,34 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 
 			combo_streak += 1
 			best_combo = maxi(best_combo, combo_streak)
-			var mult: float = get_combo_multiplier() * float(DIFFICULTY_CONFIG[difficulty]["points_mult"])
+			var mult: float = get_combo_multiplier() * float(DIFFICULTY_CONFIG[difficulty]["points_mult"]) * chaos_points_multiplier
+			var bonus_sec: float = 0.0
 			if is_vip:
 				mult *= 2.0
-				time_left = minf(SHIFT_DURATION + 30.0, time_left + 15.0)
+				if current_mode == GameMode.TIME_ATTACK:
+					bonus_sec = RUSH_VIP_BONUS
+				elif is_timed_countdown_mode():
+					bonus_sec = 15.0
+			elif current_mode == GameMode.TIME_ATTACK:
+				bonus_sec = RUSH_DELIVERY_BONUS
+
+			if bonus_sec > 0.0 and is_timed_countdown_mode():
+				var cap: float = 99.0 if current_mode == GameMode.TIME_ATTACK else SHIFT_DURATION + 30.0
+				time_left = minf(cap, time_left + bonus_sec)
 				time_changed.emit(time_left)
 
 			var total_points: int = int(round(float(base_pts + time_bonus) * mult))
 
 			active_orders.remove_at(i)
 			orders_delivered += 1
-			_add_score(total_points, "¡VIP +15s!" if is_vip else "¡Entrega perfecta!")
+			if current_mode == GameMode.SURVIVAL:
+				var new_wave: int = 1 + (orders_delivered / 4)
+				if new_wave > current_wave:
+					current_wave = new_wave
+					wave_changed.emit(current_wave)
+					play_sfx("cooked")
+
+			_add_score(total_points, "¡VIP +%ds!" % int(bonus_sec) if is_vip and bonus_sec > 0.0 else "¡Entrega perfecta!")
 			combo_changed.emit(combo_streak, get_combo_multiplier())
 			order_completed.emit(order, total_points)
 			orders_updated.emit(active_orders)
@@ -355,8 +591,12 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 
 			if world_pos != Vector3.ZERO:
 				var popup_txt: String = "+%d PTS" % total_points
-				if is_vip:
-					popup_txt = "👑 VIP +%d (+15s!)" % total_points
+				if is_vip and bonus_sec > 0.0:
+					popup_txt = "👑 VIP +%d (+%ds!)" % [total_points, int(bonus_sec)]
+				elif is_vip:
+					popup_txt = "👑 VIP +%d!" % total_points
+				elif bonus_sec > 0.0:
+					popup_txt = "+%d PTS (+%ds!)" % [total_points, int(bonus_sec)]
 				elif combo_streak >= 2:
 					popup_txt += "  (x%d!)" % combo_streak
 				var pop_color: Color = Color(1.0, 0.88, 0.22, 1.0) if is_vip else Color(0.32, 1.0, 0.45, 1.0)
@@ -364,7 +604,7 @@ func try_deliver(recipe_id: String, world_pos: Vector3 = Vector3.ZERO) -> bool:
 				delivery_celebrated.emit(world_pos + Vector3(0, 1.35, 0), combo_streak + (2 if is_vip else 0))
 
 			if active_orders.is_empty():
-				_spawn_timer = minf(_spawn_timer, 2.0)
+				_spawn_timer = minf(_spawn_timer, 1.6)
 			return true
 
 	penalize_wrong_delivery("No hay pedido para ese plato", world_pos)
@@ -390,6 +630,10 @@ func _reset_combo() -> void:
 func penalize_wrong_delivery(reason: String, world_pos: Vector3 = Vector3.ZERO) -> void:
 	if not is_shift_active:
 		return
+	if current_mode == GameMode.ZEN:
+		delivery_failed.emit(reason)
+		play_sfx("error")
+		return
 	wrong_deliveries += 1
 	_reset_combo()
 	_add_score(PENALTY_WRONG_DELIVERY, reason)
@@ -397,6 +641,8 @@ func penalize_wrong_delivery(reason: String, world_pos: Vector3 = Vector3.ZERO) 
 	if world_pos != Vector3.ZERO:
 		floating_text_requested.emit(world_pos + Vector3(0, 1.75, 0), "%d PTS" % PENALTY_WRONG_DELIVERY, Color(1.0, 0.3, 0.25, 1.0))
 	play_sfx("error")
+	if current_mode == GameMode.SURVIVAL:
+		_lose_survival_life()
 
 
 func notify_food_burnt(world_pos: Vector3) -> void:
@@ -417,9 +663,15 @@ func _spawn_order() -> void:
 	var recipe_id: String = String(recipes[0]) if _next_order_id == 1 else String(recipes[_rng.randi_range(0, recipes.size() - 1)])
 	var rec: Dictionary = RECIPE_CATALOG[recipe_id] as Dictionary
 
-	var is_vip: bool = _next_order_id >= 3 and _rng.randf() < float(lvl.get("vip_chance", 0.0))
+	var vip_chance: float = float(lvl.get("vip_chance", 0.0))
+	if current_mode == GameMode.CHAOS and active_chaos_event_id == "VIP_WAVE":
+		vip_chance = 1.0
+	elif current_mode == GameMode.TIME_ATTACK:
+		vip_chance = maxf(vip_chance, 0.18)
+	var is_vip: bool = _next_order_id >= 3 and _rng.randf() < vip_chance
 	var cfg: Dictionary = DIFFICULTY_CONFIG[difficulty]
-	var pat: float = float(rec["patience"]) * float(cfg["patience_mult"]) * (0.85 if is_vip else 1.0)
+	var wave_pat_mult: float = maxf(0.65, 1.0 - float(current_wave - 1) * 0.04) if current_mode == GameMode.SURVIVAL else 1.0
+	var pat: float = float(rec["patience"]) * float(cfg["patience_mult"]) * wave_pat_mult * (0.85 if is_vip else 1.0)
 
 	var order: Dictionary = {
 		"id": _next_order_id,
@@ -444,16 +696,24 @@ func _add_score(delta: int, reason: String) -> void:
 
 func _finish_shift() -> void:
 	is_shift_active = false
-	var prev_best: int = int(level_best_scores.get(current_level, 0))
-	if score > prev_best:
-		level_best_scores[current_level] = score
+	_clear_chaos_event()
+	var key: String = "%d_%d" % [int(current_mode), current_level]
+	var prev_best: int = get_best_score_for_mode_and_level(current_mode, current_level)
+	if score > prev_best and current_mode != GameMode.ZEN:
+		mode_best_scores[key] = score
+		if current_mode == GameMode.CLASSIC:
+			level_best_scores[current_level] = score
 		_save_data()
-	best_score = int(level_best_scores.get(current_level, 0))
+	best_score = get_best_score_for_mode_and_level(current_mode, current_level)
 	play_sfx("shift_end")
 	var summary: Dictionary = {
 		"score": score,
 		"best_score": best_score,
 		"level_name": String(get_level_info()["name"]),
+		"mode_name": String(get_mode_info()["name"]),
+		"mode_icon": String(get_mode_info()["icon"]),
+		"wave_reached": current_wave,
+		"elapsed_time": elapsed_time,
 		"difficulty_label": get_difficulty_label(),
 		"orders_delivered": orders_delivered,
 		"orders_missed": orders_missed,
@@ -471,6 +731,8 @@ func _save_data() -> void:
 	cfg.set_value("audio", "music", music_enabled)
 	for lid: int in [1, 2, 3, 4]:
 		cfg.set_value("levels", "best_%d" % lid, int(level_best_scores.get(lid, 0)))
+	for k: String in mode_best_scores.keys():
+		cfg.set_value("modes", "best_%s" % k, int(mode_best_scores[k]))
 	cfg.save(SAVE_PATH)
 
 
@@ -483,7 +745,12 @@ func _load_save_data() -> void:
 	music_enabled = bool(cfg.get_value("audio", "music", true))
 	for lid: int in [1, 2, 3, 4]:
 		level_best_scores[lid] = int(cfg.get_value("levels", "best_%d" % lid, 0))
-	best_score = int(level_best_scores.get(current_level, 0))
+	if cfg.has_section("modes"):
+		for key_name: String in cfg.get_section_keys("modes"):
+			if key_name.begins_with("best_"):
+				var mk: String = key_name.substr(5)
+				mode_best_scores[mk] = int(cfg.get_value("modes", key_name, 0))
+	best_score = get_best_score_for_mode_and_level(current_mode, current_level)
 
 
 func _ensure_input_map() -> void:

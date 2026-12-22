@@ -17,12 +17,18 @@ var _cam_base_pos: Vector3 = Vector3.ZERO
 @onready var lvl_3_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl3Btn
 @onready var lvl_4_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelsGrid/Lvl4Btn
 @onready var level_desc_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/LevelDescLabel
+@onready var mode_classic_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeClassicBtn
+@onready var mode_survival_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeSurvivalBtn
+@onready var mode_rush_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeRushBtn
+@onready var mode_chaos_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeChaosBtn
+@onready var mode_zen_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow/ModeZenBtn
+@onready var mode_desc_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModeDescLabel
 @onready var diff_relaxed_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffRelaxedBtn
 @onready var diff_normal_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffNormalBtn
 @onready var diff_burnout_btn: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/DifficultyRow/DiffBurnoutBtn
 @onready var record_label: Label = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/RecordLabel
-@onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/HowToPlayButton
-@onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/OptionsButton
+@onready var how_to_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow/HowToPlayButton
+@onready var options_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow/OptionsButton
 @onready var quit_button: Button = $MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuitButton
 @onready var mute_button: Button = $MenuCanvas/Root/MuteButton
 
@@ -66,6 +72,11 @@ func _ready() -> void:
 	lvl_2_btn.pressed.connect(_on_select_level.bind(2))
 	lvl_3_btn.pressed.connect(_on_select_level.bind(3))
 	lvl_4_btn.pressed.connect(_on_select_level.bind(4))
+	mode_classic_btn.pressed.connect(_on_select_mode.bind(GameManager.GameMode.CLASSIC))
+	mode_survival_btn.pressed.connect(_on_select_mode.bind(GameManager.GameMode.SURVIVAL))
+	mode_rush_btn.pressed.connect(_on_select_mode.bind(GameManager.GameMode.TIME_ATTACK))
+	mode_chaos_btn.pressed.connect(_on_select_mode.bind(GameManager.GameMode.CHAOS))
+	mode_zen_btn.pressed.connect(_on_select_mode.bind(GameManager.GameMode.ZEN))
 	diff_relaxed_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.RELAXED))
 	diff_normal_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.NORMAL))
 	diff_burnout_btn.pressed.connect(_on_select_difficulty.bind(GameManager.Difficulty.BURNOUT))
@@ -170,6 +181,12 @@ func _on_select_level(level_id: int) -> void:
 	_refresh_difficulty_ui()
 
 
+func _on_select_mode(mode: GameManager.GameMode) -> void:
+	_play_click()
+	GameManager.set_mode(mode)
+	_refresh_difficulty_ui()
+
+
 func _on_select_difficulty(diff: GameManager.Difficulty) -> void:
 	_play_click()
 	GameManager.set_difficulty(diff)
@@ -181,13 +198,23 @@ func _refresh_difficulty_ui() -> void:
 	lvl_2_btn.button_pressed = GameManager.current_level == 2
 	lvl_3_btn.button_pressed = GameManager.current_level == 3
 	lvl_4_btn.button_pressed = GameManager.current_level == 4
+	mode_classic_btn.button_pressed = GameManager.current_mode == GameManager.GameMode.CLASSIC
+	mode_survival_btn.button_pressed = GameManager.current_mode == GameManager.GameMode.SURVIVAL
+	mode_rush_btn.button_pressed = GameManager.current_mode == GameManager.GameMode.TIME_ATTACK
+	mode_chaos_btn.button_pressed = GameManager.current_mode == GameManager.GameMode.CHAOS
+	mode_zen_btn.button_pressed = GameManager.current_mode == GameManager.GameMode.ZEN
 	diff_relaxed_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.RELAXED
 	diff_normal_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.NORMAL
 	diff_burnout_btn.button_pressed = GameManager.difficulty == GameManager.Difficulty.BURNOUT
 	var lvl: Dictionary = GameManager.get_level_info()
-	var best: int = GameManager.get_best_score_for_level(GameManager.current_level)
+	var m_info: Dictionary = GameManager.get_mode_info()
+	var best: int = GameManager.get_best_score_for_mode_and_level(GameManager.current_mode, GameManager.current_level)
 	level_desc_label.text = "%s — %s" % [String(lvl["name"]), String(lvl["subtitle"])]
-	record_label.text = "🏆 Récord en %s: %d PTS" % [String(lvl["name"]), best]
+	mode_desc_label.text = "%s %s" % [String(m_info["icon"]), String(m_info["subtitle"])]
+	if GameManager.current_mode == GameManager.GameMode.ZEN:
+		record_label.text = "🌿 Modo Práctica Libre en %s" % String(lvl["name"])
+	else:
+		record_label.text = "🏆 Récord %s (%s): %d PTS" % [String(m_info["name"]), String(lvl["name"]), best]
 
 
 func _on_fullscreen_toggled(toggled_on: bool) -> void:

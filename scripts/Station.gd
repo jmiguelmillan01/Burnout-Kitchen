@@ -581,7 +581,7 @@ func _handle_brew_station(player: Player, _result_type: FoodItem.ItemType, durat
 
 
 func _process_brewing(delta: float) -> void:
-	_brew_progress += delta
+	_brew_progress += delta * GameManager.cook_speed_multiplier
 	var ratio: float = clampf(_brew_progress / _brew_duration, 0.0, 1.0)
 	var is_coffee: bool = station_type == StationType.COFFEE_MACHINE
 	_update_bar(ratio, Color(0.45, 0.85, 0.95, 1.0), "Preparando..." if is_coffee else "Licuando...")
@@ -662,7 +662,11 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 			_smoke_material.albedo_color = Color(0.1, 0.1, 0.1, 0.8)
 		return
 
-	current_item.cook_progress += delta
+	var step: float = delta * GameManager.cook_speed_multiplier
+	if GameManager.current_mode == GameManager.GameMode.ZEN and current_item.cook_progress >= cook_t:
+		current_item.cook_progress = cook_t + 0.05
+	else:
+		current_item.cook_progress += step
 	var progress: float = current_item.cook_progress
 
 	if progress < cook_t:
@@ -695,6 +699,11 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 		if just_finished:
 			current_item.play_pop_tween()
 			GameManager.play_sfx("cooked")
+
+		if GameManager.current_mode == GameManager.GameMode.ZEN:
+			_update_bar(1.0, Color(0.28, 0.9, 0.36, 1.0), "¡LISTA! (Zen)")
+			status_label.modulate = Color(0.4, 1.0, 0.48, 1.0)
+			return
 
 		var burn_ratio: float = clampf((progress - cook_t) / (burn_t - cook_t), 0.0, 1.0)
 		_blink_accum += delta * (7.0 + burn_ratio * 10.0)

@@ -489,6 +489,22 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_cream_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_pause_hud_btn")
 text = "⏸  Pausa (ESC)"
 
+[node name="ModeStatusBadge" type="PanelContainer" parent="RootControl/TopBar/RightStats"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_controls_badge")
+
+[node name="ModeStatusLabel" type="Label" parent="RootControl/TopBar/RightStats/ModeStatusBadge"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.14, 0.08, 0.04, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "❤️❤️❤️  •  Oleada 1"
+horizontal_alignment = 1
+
 [node name="ComboBadge" type="PanelContainer" parent="RootControl/TopBar/RightStats"]
 visible = false
 layout_mode = 2
@@ -505,15 +521,38 @@ theme_override_font_sizes/font_size = 17
 text = "🔥 RACHA x2 (+25%)"
 horizontal_alignment = 1
 
+[node name="ChaosBanner" type="PanelContainer" parent="RootControl"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 152.0
+offset_right = 310.0
+offset_bottom = 200.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_combo_badge")
+
+[node name="ChaosLabel" type="Label" parent="RootControl/ChaosBanner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.32, 0.08, 0.02, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
+text = "⚡ EVENTO DE CAOS"
+horizontal_alignment = 1
+
 [node name="ToastLabel" type="Label" parent="RootControl"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -300.0
-offset_top = 152.0
+offset_top = 206.0
 offset_right = 300.0
-offset_bottom = 196.0
+offset_bottom = 250.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.08, 0.05, 0.04, 1)

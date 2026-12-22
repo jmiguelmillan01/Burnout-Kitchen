@@ -85,7 +85,8 @@ func _ready() -> void:
 	GameManager.delivery_celebrated.connect(_spawn_delivery_confetti)
 
 	GameManager.start_shift()
-	hud.show_camera_toast("🍳 %s" % String(GameManager.get_level_info()["name"]))
+	var m_info: Dictionary = GameManager.get_mode_info()
+	hud.show_camera_toast("%s %s  •  %s" % [String(m_info["icon"]), String(m_info["name"]), String(GameManager.get_level_info()["name"])])
 	if GameManager.music_enabled:
 		_music_player.play()
 
@@ -443,6 +444,12 @@ func _on_music_setting_changed(enabled: bool) -> void:
 
 
 func _on_time_changed_audio(time_left: float) -> void:
+	if not GameManager.is_timed_countdown_mode():
+		if _music_player != null:
+			var target_p: float = 1.0 + minf(0.14, float(GameManager.current_wave - 1) * 0.025) if GameManager.current_mode == GameManager.GameMode.SURVIVAL else 1.0
+			_music_player.pitch_scale = lerpf(_music_player.pitch_scale, target_p, 0.05)
+		return
+
 	if _music_player != null:
 		var target_pitch: float = 1.12 if time_left <= 15.0 else 1.0
 		_music_player.pitch_scale = lerpf(_music_player.pitch_scale, target_pitch, 0.08)

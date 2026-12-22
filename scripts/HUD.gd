@@ -45,8 +45,12 @@ var _is_paused: bool = false
 @onready var score_label: Label = $RootControl/TopBar/RightStats/SignsRow/ScoreBadge/ScoreHBox/ScoreLabel
 @onready var pause_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/PauseHudButton
 @onready var camera_hud_btn: Button = $RootControl/TopBar/RightStats/QuickButtonsRow/CameraHudButton
+@onready var mode_status_badge: PanelContainer = $RootControl/TopBar/RightStats/ModeStatusBadge
+@onready var mode_status_label: Label = $RootControl/TopBar/RightStats/ModeStatusBadge/ModeStatusLabel
 @onready var combo_badge: PanelContainer = $RootControl/TopBar/RightStats/ComboBadge
 @onready var combo_label: Label = $RootControl/TopBar/RightStats/ComboBadge/ComboLabel
+@onready var chaos_banner: PanelContainer = $RootControl/ChaosBanner
+@onready var chaos_label: Label = $RootControl/ChaosBanner/ChaosLabel
 @onready var toast_label: Label = $RootControl/ToastLabel
 @onready var held_item_icon: TextureRect = $RootControl/HeldItemBadge/HeldHBox/HeldIcon
 @onready var held_item_label: Label = $RootControl/HeldItemBadge/HeldHBox/HeldItemLabel
@@ -77,6 +81,8 @@ func _ready() -> void:
 	pause_overlay.visible = false
 	end_shift_overlay.visible = false
 	combo_badge.visible = false
+	mode_status_badge.visible = false
+	chaos_banner.visible = false
 	toast_label.modulate.a = 0.0
 	held_item_icon.visible = false
 
@@ -93,6 +99,9 @@ func _ready() -> void:
 	GameManager.food_burnt.connect(_on_food_burnt)
 	GameManager.shift_started.connect(_on_shift_started)
 	GameManager.shift_ended.connect(_on_shift_ended)
+	GameManager.lives_changed.connect(_on_lives_changed)
+	GameManager.wave_changed.connect(_on_wave_changed)
+	GameManager.chaos_event_changed.connect(_on_chaos_event_changed)
 
 	pause_hud_btn.pressed.connect(_on_toggle_pause)
 	camera_hud_btn.pressed.connect(_on_camera_button_pressed)
@@ -194,9 +203,59 @@ func _on_main_menu_pressed() -> void:
 func _on_shift_started() -> void:
 	_set_paused(false)
 	end_shift_overlay.visible = false
+	chaos_banner.visible = false
 	score_label.text = "0 PTS"
 	timer_label.modulate = Color.WHITE
+	_refresh_mode_status_badge()
 	_rebuild_order_cards(GameManager.active_orders)
+
+
+func _refresh_mode_status_badge() -> void:
+	match GameManager.current_mode:
+		GameManager.GameMode.CLASSIC:
+			mode_status_badge.visible = false
+		GameManager.GameMode.SURVIVAL:
+			mode_status_badge.visible = true
+			var hearts: String = "❤️".repeat(GameManager.lives) + "🖤".repeat(maxi(0, GameManager.SURVIVAL_MAX_LIVES - GameManager.lives))
+			mode_status_label.text = "%s  •  Oleada %d" % [hearts, GameManager.current_wave]
+		GameManager.GameMode.TIME_ATTACK:
+			mode_status_badge.visible = true
+			mode_status_label.text = "⏱️ RUSH (+8s / entrega)"
+		GameManager.GameMode.CHAOS:
+			mode_status_badge.visible = true
+			mode_status_label.text = "⚡ MODO CAOS"
+		GameManager.GameMode.ZEN:
+			mode_status_badge.visible = true
+			mode_status_label.text = "🌿 MODO ZEN (Sin estrés)"
+
+
+func _on_lives_changed(_lives: int, _max_lives: int) -> void:
+	_refresh_mode_status_badge()
+	if GameManager.current_mode == GameManager.GameMode.SURVIVAL:
+		mode_status_badge.scale = Vector2(1.18, 1.18)
+		var tw: Tween = create_tween()
+		tw.tween_property(mode_status_badge, "scale", Vector2.ONE, 0.22)
+
+
+func _on_wave_changed(wave: int) -> void:
+	_refresh_mode_status_badge()
+	if GameManager.current_mode == GameManager.GameMode.SURVIVAL and wave > 1:
+		_show_toast("🔥 ¡OLEADA %d! Los clientes llegan más rápido" % wave, Color(1.0, 0.82, 0.24, 1.0))
+
+
+func _on_chaos_event_changed(event_id: String, title: String, subtitle: String, time_left: float) -> void:
+	if event_id == "":
+		chaos_banner.visible = false
+		return
+	var was_hidden: bool = not chaos_banner.visible
+	chaos_banner.visible = true
+	chaos_label.text = "%s (%ds) — %s" % [title, int(ceil(time_left)), subtitle]
+	if was_hidden:
+		chaos_banner.scale = Vector2(1.14, 1.14)
+		var tw: Tween = create_tween()
+		tw.set_trans(Tween.TRANS_BACK)
+		tw.set_ease(Tween.EASE_OUT)
+		tw.tween_property(chaos_banner, "scale", Vector2.ONE, 0.25)
 
 
 func _on_score_changed(new_score: int, delta: int, _reason: String) -> void:
@@ -225,11 +284,15 @@ func _on_combo_changed(streak: int, multiplier: float) -> void:
 
 
 func _on_time_changed(time_left: float) -> void:
-	var total_sec: int = int(ceil(time_left))
+	if GameManager.current_mode == GameManager.GameMode.ZEN:
+		timer_label.text = "∞ ZEN"
+		timer_label.modulate = Color(0.75, 1.0, 0.78, 1.0)
+		return
+	var total_sec: int = int(ceil(time_left)) if GameManager.is_timed_countdown_mode() else int(floor(time_left))
 	var mins: int = total_sec / 60
 	var secs: int = total_sec % 60
 	timer_label.text = "%02d:%02d" % [mins, secs]
-	if time_left <= 15.0:
+	if GameManager.is_timed_countdown_mode() and time_left <= 15.0:
 		var pulse: float = 0.65 + 0.35 * absf(sin(Time.get_ticks_msec() * 0.01))
 		timer_label.modulate = Color(1.0, 0.32 * pulse, 0.26 * pulse, 1.0)
 	else:
@@ -272,8 +335,10 @@ func _on_shift_ended(summary: Dictionary) -> void:
 	missed_value.text = "%d" % int(summary["orders_missed"])
 	burnt_value.text = "%d" % int(summary["items_burnt"])
 	var lvl_name: String = String(summary.get("level_name", "Cocina"))
+	var mode_name: String = String(summary.get("mode_name", "Clásico"))
 	var streak_best: int = int(summary.get("best_combo", 0))
-	best_score_label.text = "Récord (%s): %d PTS  •  Mejor racha: x%d" % [lvl_name, int(summary["best_score"]), streak_best]
+	var extra_wave: String = ("  •  Oleada %d" % int(summary.get("wave_reached", 1))) if GameManager.current_mode == GameManager.GameMode.SURVIVAL else ""
+	best_score_label.text = "Récord %s (%s): %d PTS  •  Racha x%d%s" % [mode_name, lvl_name, int(summary["best_score"]), streak_best, extra_wave]
 	final_score_label.text = "PUNTAJE FINAL: %d PTS" % final_score
 
 	end_shift_overlay.visible = true

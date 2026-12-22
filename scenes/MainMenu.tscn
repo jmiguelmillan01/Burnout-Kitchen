@@ -542,6 +542,99 @@ theme_override_font_sizes/font_size = 13
 text = "1. Food Truck — Hamburguesas + Refrescos"
 horizontal_alignment = 1
 
+[node name="ModesRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ModeClassicBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Clásico"
+
+[node name="ModeSurvivalBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Infinito"
+
+[node name="ModeRushBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Rush"
+
+[node name="ModeChaosBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_play_normal")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_play_hover")
+text = "Caos"
+
+[node name="ModeZenBtn" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/ModesRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+theme_override_colors/font_color = Color(0.16, 0.42, 0.18, 1)
+theme_override_colors/font_hover_color = Color(0.1, 0.32, 0.12, 1)
+theme_override_colors/font_focus_color = Color(0.16, 0.42, 0.18, 1)
+theme_override_colors/font_pressed_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_green_hover")
+text = "Zen"
+
+[node name="ModeDescLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.24, 0.08, 1)
+theme_override_font_sizes/font_size = 12
+text = "🍳 Turno de 2:00 min — Suma puntos y consigue 3 estrellas"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="DifficultyRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
@@ -616,36 +709,45 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_play_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_play_hover")
 text = "▶   JUGAR"
 
-[node name="HowToPlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 46)
+[node name="SecondaryButtonsRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
-theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
-theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
-theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
-text = "📖  CÓMO JUGAR"
+theme_override_constants/separation = 8
 
-[node name="OptionsButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 46)
+[node name="HowToPlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
-text = "⚙  OPCIONES"
+text = "📖 Cómo Jugar"
+
+[node name="OptionsButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/SecondaryButtonsRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
+text = "⚙ Opciones"
 
 [node name="QuitButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32, 0.16, 0.08, 1)
 theme_override_colors/font_hover_color = Color(0.2, 0.08, 0.04, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_colors/font_focus_color = Color(0.32, 0.16, 0.08, 1)
+theme_override_font_sizes/font_size = 17
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -659,14 +761,14 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_top = -36.0
-offset_right = 420.0
+offset_right = 520.0
 offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.96, 0.88, 0.92)
 theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
-text = "v2.0  •  Burnout Kitchen (4 Niveles • 11 Recetas)"
+text = "v2.1  •  Burnout Kitchen (5 Modos • 4 Niveles • 11 Recetas)"
 
 [node name="MuteButton" type="Button" parent="MenuCanvas/Root"]
 layout_mode = 1
