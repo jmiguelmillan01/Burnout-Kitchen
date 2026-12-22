@@ -10,6 +10,8 @@ enum StationType {
 	GRILL,
 	DELIVERY,
 	TRASH,
+	DISPENSER_CHEESE,
+	DISPENSER_SODA,
 }
 
 const FOOD_ITEM_SCENE: PackedScene = preload("res://scenes/FoodItem.tscn")
@@ -21,6 +23,8 @@ const STATION_MODELS: Dictionary = {
 	StationType.GRILL: preload("res://assets/models/grill_station.glb"),
 	StationType.DELIVERY: preload("res://assets/models/delivery_window.glb"),
 	StationType.TRASH: preload("res://assets/models/trash_bin.glb"),
+	StationType.DISPENSER_CHEESE: preload("res://assets/models/dispenser_cheese.glb"),
+	StationType.DISPENSER_SODA: preload("res://assets/models/dispenser_soda.glb"),
 }
 
 const COOK_TIME: float = 4.0
@@ -129,6 +133,16 @@ func update_action_hint(player: Player) -> void:
 		StationType.DISPENSER_PLATE:
 			if held == null:
 				hint_text = "[Clic Izq] Coger Plato"
+		StationType.DISPENSER_CHEESE:
+			if held == null:
+				hint_text = "[Clic Izq] Coger Queso"
+			elif (held.item_type == FoodItem.ItemType.PLATE or held.item_type == FoodItem.ItemType.BURGER) and not held.has_cheese:
+				hint_text = "[Clic Izq] Poner Queso en Plato"
+				hint_color = Color(1.0, 0.88, 0.32, 1.0)
+		StationType.DISPENSER_SODA:
+			if held == null:
+				hint_text = "[Clic Izq] Servir Refresco"
+				hint_color = Color(0.55, 0.92, 1.0, 1.0)
 		StationType.COUNTER:
 			if held != null and current_item == null:
 				hint_text = "[Clic Izq] Dejar aquí"
@@ -160,11 +174,11 @@ func update_action_hint(player: Player) -> void:
 					hint_color = Color(0.45, 1.0, 0.48, 1.0)
 		StationType.DELIVERY:
 			if held != null:
-				if held.item_type == FoodItem.ItemType.BURGER:
-					hint_text = "[Clic Izq] ¡ENTREGAR PEDIDO!"
+				if held.get_recipe_id() != "":
+					hint_text = "[Clic Izq] ¡ENTREGAR %s!" % held.get_display_name().to_upper()
 					hint_color = Color(0.38, 1.0, 0.48, 1.0)
 				else:
-					hint_text = "Falta armar Hamburguesa completa"
+					hint_text = "Falta terminar el plato"
 					hint_color = Color(1.0, 0.5, 0.4, 1.0)
 		StationType.TRASH:
 			if held != null:
@@ -190,6 +204,10 @@ func interact_pickup(player: Player) -> bool:
 			return _handle_dispenser(player, FoodItem.ItemType.MEAT)
 		StationType.DISPENSER_PLATE:
 			return _handle_dispenser(player, FoodItem.ItemType.PLATE)
+		StationType.DISPENSER_CHEESE:
+			return _handle_dispenser(player, FoodItem.ItemType.CHEESE)
+		StationType.DISPENSER_SODA:
+			return _handle_dispenser(player, FoodItem.ItemType.SODA)
 		StationType.COUNTER:
 			return _handle_counter_pickup(player)
 		StationType.GRILL:
@@ -254,6 +272,19 @@ func _handle_dispenser(player: Player, dispense_type: FoodItem.ItemType) -> bool
 			temp_bun.queue_free()
 			return true
 		temp_bun.queue_free()
+	elif dispense_type == FoodItem.ItemType.CHEESE and (player.held_item.item_type == FoodItem.ItemType.PLATE or player.held_item.item_type == FoodItem.ItemType.BURGER) and not player.held_item.has_cheese:
+		var temp_cheese: FoodItem = FOOD_ITEM_SCENE.instantiate() as FoodItem
+		temp_cheese.setup(FoodItem.ItemType.CHEESE, FoodItem.CookState.RAW)
+		if player.held_item.add_ingredient(temp_cheese):
+			player.notify_held_item_updated()
+			if player.held_item.item_type == FoodItem.ItemType.CHEESEBURGER:
+				GameManager.play_sfx("cooked")
+			else:
+				GameManager.play_sfx("pickup")
+			_play_station_bounce()
+			temp_cheese.queue_free()
+			return true
+		temp_cheese.queue_free()
 	return false
 
 
@@ -519,6 +550,13 @@ func _setup_station_appearance() -> void:
 			station_label.text = "BASURA"
 			station_label.position.y = 1.22
 			highlight_mesh.scale = Vector3(0.8, 1.0, 0.8)
+		StationType.DISPENSER_CHEESE:
+			station_label.text = "QUESO"
+		StationType.DISPENSER_SODA:
+			station_label.text = "BEBIDAS"
+			station_label.position.y = 1.66
+			action_hint_label.position.y = 1.98
+			_guide_base_y = 2.25
 
 
 func _flash_feedback(flash_color: Color) -> void:

@@ -235,13 +235,52 @@ func play_sfx(sfx_name: String) -> void:
 
 
 func _spawn_order() -> void:
+	var recipe_pool: Array[Dictionary] = [
+		{
+			"recipe": "BURGER",
+			"label": "Clásica",
+			"ingredients": ["bun", "meat_cooked"],
+			"base_points": 100,
+			"patience": ORDER_PATIENCE,
+		},
+		{
+			"recipe": "CHEESEBURGER",
+			"label": "Con Queso",
+			"ingredients": ["bun", "meat_cooked", "cheese"],
+			"base_points": 140,
+			"patience": ORDER_PATIENCE + 5.0,
+		},
+		{
+			"recipe": "SODA",
+			"label": "Refresco",
+			"ingredients": ["soda"],
+			"base_points": 70,
+			"patience": 24.0,
+		},
+	]
+
+	# El primer pedido siempre es una Hamburguesa Clásica; luego mezcla dinámica de las 3 recetas
+	var pick: Dictionary
+	if _next_order_id == 1:
+		pick = recipe_pool[0]
+	else:
+		var roll: float = _rng.randf()
+		if roll < 0.42:
+			pick = recipe_pool[0]
+		elif roll < 0.78:
+			pick = recipe_pool[1]
+		else:
+			pick = recipe_pool[2]
+
+	var pat: float = float(pick["patience"])
 	var order: Dictionary = {
 		"id": _next_order_id,
-		"recipe": "BURGER",
-		"label": "Hamburguesa",
-		"ingredients": ["Pan", "Carne"],
-		"time_left": ORDER_PATIENCE,
-		"max_time": ORDER_PATIENCE,
+		"recipe": pick["recipe"],
+		"label": pick["label"],
+		"ingredients": pick["ingredients"],
+		"base_points": pick["base_points"],
+		"time_left": pat,
+		"max_time": pat,
 	}
 	_next_order_id += 1
 	active_orders.append(order)

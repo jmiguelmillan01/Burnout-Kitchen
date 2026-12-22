@@ -11,6 +11,8 @@ const ICONS: Dictionary = {
 	"meat_cooked": preload("res://assets/ui/icons/icon_meat_cooked.png"),
 	"meat_burnt": preload("res://assets/ui/icons/icon_meat_burnt.png"),
 	"burger": preload("res://assets/ui/icons/icon_burger.png"),
+	"cheese": preload("res://assets/ui/icons/icon_cheese.png"),
+	"soda": preload("res://assets/ui/icons/icon_soda.png"),
 	"flame": preload("res://assets/ui/icons/icon_flame.png"),
 	"bell": preload("res://assets/ui/icons/icon_bell.png"),
 	"timer": preload("res://assets/ui/icons/icon_timer.png"),
@@ -311,50 +313,58 @@ func _create_order_card(order: Dictionary) -> PanelContainer:
 	clip.add_theme_stylebox_override("panel", clip_style)
 	vbox.add_child(clip)
 
-	# Encabezado: #ID + icono grande de hamburguesa
+	# Encabezado: #ID + icono principal de la receta + etiqueta
 	var top_row: HBoxContainer = HBoxContainer.new()
 	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_row.add_theme_constant_override("separation", 8)
+	top_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(top_row)
 
+	var recipe_id: String = String(order.get("recipe", "BURGER"))
 	var id_lbl: Label = Label.new()
 	id_lbl.text = "#%d" % int(order["id"])
-	id_lbl.add_theme_font_size_override("font_size", 16)
+	id_lbl.add_theme_font_size_override("font_size", 15)
 	id_lbl.add_theme_color_override("font_color", Color(0.44, 0.28, 0.16, 1.0))
 	top_row.add_child(id_lbl)
 
-	var burger_tex: TextureRect = TextureRect.new()
-	burger_tex.texture = ICONS["burger"] as Texture2D
-	burger_tex.custom_minimum_size = Vector2(46, 46)
-	burger_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	burger_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	top_row.add_child(burger_tex)
+	var main_tex: TextureRect = TextureRect.new()
+	main_tex.texture = (ICONS["soda"] if recipe_id == "SODA" else ICONS["burger"]) as Texture2D
+	main_tex.custom_minimum_size = Vector2(44, 44)
+	main_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	main_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top_row.add_child(main_tex)
 
-	# Fila de ingredientes: Pan + Carne cocida
+	var name_lbl: Label = Label.new()
+	name_lbl.text = String(order.get("label", "Clásica"))
+	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_color_override(
+		"font_color",
+		Color(0.76, 0.42, 0.04, 1.0) if recipe_id == "CHEESEBURGER" else (Color(0.12, 0.48, 0.68, 1.0) if recipe_id == "SODA" else Color(0.32, 0.18, 0.08, 1.0))
+	)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(name_lbl)
+
+	# Fila de ingredientes dinámicos según receta
 	var ing_row: HBoxContainer = HBoxContainer.new()
 	ing_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ing_row.add_theme_constant_override("separation", 5)
+	ing_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(ing_row)
 
-	var bun_tex: TextureRect = TextureRect.new()
-	bun_tex.texture = ICONS["bun"] as Texture2D
-	bun_tex.custom_minimum_size = Vector2(26, 26)
-	bun_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bun_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ing_row.add_child(bun_tex)
-
-	var plus_lbl: Label = Label.new()
-	plus_lbl.text = "+"
-	plus_lbl.add_theme_font_size_override("font_size", 15)
-	plus_lbl.add_theme_color_override("font_color", Color(0.32, 0.2, 0.12, 1.0))
-	ing_row.add_child(plus_lbl)
-
-	var meat_tex: TextureRect = TextureRect.new()
-	meat_tex.texture = ICONS["meat_cooked"] as Texture2D
-	meat_tex.custom_minimum_size = Vector2(26, 26)
-	meat_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	meat_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ing_row.add_child(meat_tex)
+	var ing_list: Array = order.get("ingredients", ["bun", "meat_cooked"])
+	for idx: int in range(ing_list.size()):
+		if idx > 0:
+			var plus_lbl: Label = Label.new()
+			plus_lbl.text = "+"
+			plus_lbl.add_theme_font_size_override("font_size", 14)
+			plus_lbl.add_theme_color_override("font_color", Color(0.32, 0.2, 0.12, 1.0))
+			ing_row.add_child(plus_lbl)
+		var key: String = String(ing_list[idx])
+		if ICONS.has(key):
+			var ing_tex: TextureRect = TextureRect.new()
+			ing_tex.texture = ICONS[key] as Texture2D
+			ing_tex.custom_minimum_size = Vector2(24, 24)
+			ing_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ing_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ing_row.add_child(ing_tex)
 
 	# Fila de paciencia: icono reloj + barra
 	var bar_row: HBoxContainer = HBoxContainer.new()

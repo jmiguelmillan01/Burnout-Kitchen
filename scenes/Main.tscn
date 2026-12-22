@@ -298,9 +298,9 @@ station_type = 0
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, -1.5)
 station_type = 2
 
-[node name="Counter_L2" parent="Stations" instance=ExtResource("3_station")]
+[node name="DispenserCheese" parent="Stations" instance=ExtResource("3_station")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, -0.5)
-station_type = 0
+station_type = 7
 
 [node name="DispenserBun" parent="Stations" instance=ExtResource("3_station")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.5, 0, 0.5)
@@ -314,9 +314,9 @@ station_type = 0
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, -1.5)
 station_type = 3
 
-[node name="Counter_R2" parent="Stations" instance=ExtResource("3_station")]
+[node name="DispenserSoda" parent="Stations" instance=ExtResource("3_station")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, -0.5)
-station_type = 0
+station_type = 8
 
 [node name="Counter_R3" parent="Stations" instance=ExtResource("3_station")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.5, 0, 0.5)

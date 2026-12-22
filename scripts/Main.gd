@@ -173,10 +173,23 @@ func _update_guided_arrow() -> void:
 			return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.COOKED
 		)
 
+		var first_order_recipe: String = String(GameManager.active_orders[0].get("recipe", "BURGER"))
+
 		if held != null:
-			if held.item_type == FoodItem.ItemType.BURGER:
+			var held_recipe: String = held.get_recipe_id()
+			var matches_any_order: bool = false
+			if held_recipe != "":
+				for ord: Dictionary in GameManager.active_orders:
+					if String(ord.get("recipe", "")) == held_recipe:
+						matches_any_order = true
+						break
+
+			if matches_any_order:
 				target_station = _find_station_by_type(Station.StationType.DELIVERY)
 				target_color = Color(0.26, 0.94, 0.42, 1.0)
+			elif held.item_type == FoodItem.ItemType.BURGER and _has_active_recipe("CHEESEBURGER"):
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
+				target_color = Color(1.0, 0.82, 0.16, 1.0)
 			elif held.is_burnt():
 				target_station = _find_station_by_type(Station.StationType.TRASH)
 				target_color = Color(1.0, 0.3, 0.24, 1.0)
@@ -191,7 +204,7 @@ func _update_guided_arrow() -> void:
 				)
 				if target_station == null:
 					target_station = _find_closest_empty_counter()
-			elif held.item_type == FoodItem.ItemType.BUN:
+			elif held.item_type == FoodItem.ItemType.BUN or held.item_type == FoodItem.ItemType.CHEESE:
 				target_station = _find_station(func(s: Station) -> bool:
 					return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.can_accept_ingredient(held)
 				)
@@ -203,6 +216,8 @@ func _update_guided_arrow() -> void:
 					target_color = Color(0.35, 0.96, 0.44, 1.0)
 				elif not held.has_bun:
 					target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
+				elif not held.has_cheese and first_order_recipe == "CHEESEBURGER":
+					target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
 				else:
 					target_station = _find_station(func(s: Station) -> bool:
 						return s.station_type == Station.StationType.COUNTER and s.current_item != null and held.can_accept_ingredient(s.current_item)
@@ -210,8 +225,8 @@ func _update_guided_arrow() -> void:
 					if target_station == null:
 						target_station = _find_closest_empty_counter()
 		else:
-			var ready_burger_counter: Station = _find_station(func(s: Station) -> bool:
-				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.BURGER
+			var ready_dish_counter: Station = _find_station(func(s: Station) -> bool:
+				return s.station_type == Station.StationType.COUNTER and s.current_item != null and _has_active_recipe(s.current_item.get_recipe_id())
 			)
 			var any_cooking: bool = _find_station(func(s: Station) -> bool:
 				return s.station_type == Station.StationType.GRILL and s.current_item != null and s.current_item.cook_state == FoodItem.CookState.RAW
@@ -220,12 +235,15 @@ func _update_guided_arrow() -> void:
 				return s.station_type == Station.StationType.COUNTER and s.current_item != null and s.current_item.item_type == FoodItem.ItemType.PLATE
 			)
 
-			if ready_burger_counter != null:
-				target_station = ready_burger_counter
+			if ready_dish_counter != null:
+				target_station = ready_dish_counter
 				target_color = Color(0.26, 0.94, 0.42, 1.0)
 			elif ready_grill != null:
 				target_station = ready_grill
 				target_color = Color(0.35, 0.96, 0.44, 1.0)
+			elif first_order_recipe == "SODA":
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_SODA)
+				target_color = Color(0.35, 0.88, 1.0, 1.0)
 			elif not any_cooking:
 				target_station = _find_station_by_type(Station.StationType.DISPENSER_MEAT)
 				target_color = Color(1.0, 0.84, 0.16, 1.0)
@@ -234,6 +252,8 @@ func _update_guided_arrow() -> void:
 				target_color = Color(0.45, 0.85, 1.0, 1.0)
 			elif not plate_on_counter.current_item.has_bun:
 				target_station = _find_station_by_type(Station.StationType.DISPENSER_BUN)
+			elif first_order_recipe == "CHEESEBURGER" and not plate_on_counter.current_item.has_cheese:
+				target_station = _find_station_by_type(Station.StationType.DISPENSER_CHEESE)
 
 	for st: Station in _stations:
 		st.set_guide_active(st == target_station, target_color)
@@ -251,6 +271,15 @@ func _find_station_by_type(st_type: Station.StationType) -> Station:
 		if st.station_type == st_type:
 			return st
 	return null
+
+
+func _has_active_recipe(recipe_id: String) -> bool:
+	if recipe_id == "":
+		return false
+	for ord: Dictionary in GameManager.active_orders:
+		if String(ord.get("recipe", "")) == recipe_id:
+			return true
+	return false
 
 
 func _find_closest_empty_counter() -> Station:
