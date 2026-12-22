@@ -101,8 +101,8 @@ func set_highlighted(enabled: bool) -> void:
 	if not enabled:
 		action_hint_label.visible = false
 	if enabled and _highlight_material != null:
-		_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
-		_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
+		_highlight_material.albedo_color = Color(1.0, 0.86, 0.28, 0.28)
+		_highlight_material.emission = Color(1.0, 0.82, 0.22, 1.0)
 
 
 func set_guide_active(active: bool, arrow_color: Color = Color(1.0, 0.84, 0.16, 1.0)) -> void:
@@ -512,10 +512,10 @@ func _setup_station_appearance() -> void:
 
 	_highlight_material = StandardMaterial3D.new()
 	_highlight_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_highlight_material.albedo_color = Color(1.0, 0.88, 0.25, 0.45)
+	_highlight_material.albedo_color = Color(1.0, 0.86, 0.28, 0.28)
 	_highlight_material.emission_enabled = true
-	_highlight_material.emission = Color(1.0, 0.84, 0.2, 1.0)
-	_highlight_material.emission_energy_multiplier = 1.6
+	_highlight_material.emission = Color(1.0, 0.82, 0.22, 1.0)
+	_highlight_material.emission_energy_multiplier = 0.85
 	highlight_mesh.material_override = _highlight_material
 
 	station_label.visible = true

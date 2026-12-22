@@ -27,22 +27,35 @@ sky_material = SubResource("ProceduralSkyMaterial_sky")
 
 [sub_resource type="Environment" id="Environment_kitchen"]
 background_mode = 1
-background_color = Color(0.33, 0.35, 0.38, 1)
+background_color = Color(0.28, 0.3, 0.33, 1)
 sky = SubResource("Sky_env")
 ambient_light_source = 2
-ambient_light_color = Color(1, 0.96, 0.9, 1)
-ambient_light_energy = 0.72
+ambient_light_color = Color(0.88, 0.78, 0.68, 1)
+ambient_light_energy = 0.3
 tonemap_mode = 2
+tonemap_exposure = 0.84
+ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 2.3
+ssao_power = 1.7
+ssao_detail = 0.6
 glow_enabled = true
-glow_intensity = 0.3
-glow_bloom = 0.1
+glow_intensity = 0.22
+glow_bloom = 0.04
+glow_hdr_threshold = 1.45
+adjustment_enabled = true
+adjustment_brightness = 0.94
+adjustment_contrast = 1.08
+adjustment_saturation = 1.06
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
 size = Vector3(14, 0.2, 12)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor_checkered"]
+albedo_color = Color(0.84, 0.79, 0.74, 1)
 albedo_texture = ExtResource("5_floor_tex")
-roughness = 0.56
+roughness = 0.85
+specular_mode = 2
 uv1_scale = Vector3(2.4, 1.9, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_floor_inner"]
@@ -58,19 +71,19 @@ material = SubResource("StandardMaterial3D_diorama_base")
 size = Vector3(8.6, 0.45, 6.6)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_upper"]
-albedo_color = Color(0.95, 0.89, 0.76, 1)
-roughness = 0.78
+albedo_color = Color(0.82, 0.75, 0.62, 1)
+roughness = 0.88
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_tile_band"]
-albedo_color = Color(0.84, 0.49, 0.35, 1)
+albedo_color = Color(0.76, 0.43, 0.3, 1)
 albedo_texture = ExtResource("6_wall_tex")
-roughness = 0.46
+roughness = 0.78
 uv1_scale = Vector3(3.6, 1.2, 1)
 uv1_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall_trim"]
-albedo_color = Color(0.49, 0.3, 0.15, 1)
-roughness = 0.54
+albedo_color = Color(0.45, 0.27, 0.14, 1)
+roughness = 0.72
 
 [sub_resource type="BoxMesh" id="BoxMesh_back_wall_upper"]
 material = SubResource("StandardMaterial3D_wall_upper")
@@ -136,16 +149,18 @@ environment = SubResource("Environment_kitchen")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 5, 10, 6)
-light_color = Color(1, 0.95, 0.87, 1)
-light_energy = 1.2
+light_color = Color(1, 0.91, 0.78, 1)
+light_energy = 0.78
 shadow_enabled = true
-shadow_blur = 1.8
+shadow_bias = 0.03
+shadow_blur = 2.2
 
 [node name="WarmFillLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.4, -0.8)
-light_color = Color(1, 0.88, 0.68, 1)
-light_energy = 1.35
-omni_range = 10.5
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.2, -1.0)
+light_color = Color(1, 0.82, 0.56, 1)
+light_energy = 0.45
+omni_range = 8.5
+omni_attenuation = 1.4
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(0.75784, 0.40695, -0.50997, 0, 0.78163, 0.62373, 0.65244, -0.47269, 0.59235, -6.5, 8.3, 7.5)
