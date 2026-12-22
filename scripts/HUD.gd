@@ -204,7 +204,7 @@ func _on_shift_started() -> void:
 	_set_paused(false)
 	end_shift_overlay.visible = false
 	chaos_banner.visible = false
-	score_label.text = "0 PTS"
+	score_label.text = "$0" if GameManager.is_career_mode() else "0 PTS"
 	timer_label.modulate = Color.WHITE
 	_refresh_mode_status_badge()
 	_rebuild_order_cards(GameManager.active_orders)
@@ -227,6 +227,13 @@ func _refresh_mode_status_badge() -> void:
 		GameManager.GameMode.ZEN:
 			mode_status_badge.visible = true
 			mode_status_label.text = "∞ MODO ZEN (Sin estrés)"
+		GameManager.GameMode.CAREER:
+			mode_status_badge.visible = true
+			var q: int = GameManager.get_career_daily_quota()
+			var done: int = GameManager.orders_delivered
+			var pct: int = GameManager.get_career_progress_percent()
+			var ok_mark: String = "✓ " if done >= q else ""
+			mode_status_label.text = "Día %d  •  %sMeta: %d/%d  •  Avance %d%%" % [GameManager.career_day, ok_mark, done, q, pct]
 
 
 func _on_lives_changed(_lives: int, _max_lives: int) -> void:
@@ -259,7 +266,10 @@ func _on_chaos_event_changed(event_id: String, title: String, subtitle: String, 
 
 
 func _on_score_changed(new_score: int, delta: int, _reason: String) -> void:
-	score_label.text = "%d PTS" % new_score
+	if GameManager.is_career_mode():
+		score_label.text = "$%d" % maxi(0, GameManager.career_day_earned)
+	else:
+		score_label.text = "%d PTS" % new_score
 	if delta != 0:
 		score_label.scale = Vector2(1.18, 1.18)
 		var tw: Tween = create_tween()
@@ -304,7 +314,11 @@ func _on_orders_updated(orders: Array[Dictionary]) -> void:
 
 
 func _on_order_completed(_order: Dictionary, points: int) -> void:
-	_show_toast("¡Pedido entregado! +%d pts" % points, Color(0.28, 0.96, 0.42, 1.0))
+	if GameManager.is_career_mode():
+		_refresh_mode_status_badge()
+		_show_toast("¡Pedido entregado! +$%d" % points, Color(0.28, 0.96, 0.42, 1.0))
+	else:
+		_show_toast("¡Pedido entregado! +%d pts" % points, Color(0.28, 0.96, 0.42, 1.0))
 
 
 func _on_order_expired(_order: Dictionary) -> void:
@@ -313,6 +327,8 @@ func _on_order_expired(_order: Dictionary) -> void:
 			_show_toast("¡Se agotó la paciencia! %d pts (-5s)" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
 		GameManager.GameMode.SURVIVAL:
 			_show_toast("¡Se agotó la paciencia! -1 ♥ (%d pts)" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
+		GameManager.GameMode.CAREER:
+			_show_toast("¡Cliente molesto! -$12", Color(1.0, 0.34, 0.3, 1.0))
 		_:
 			_show_toast("¡Se agotó la paciencia! %d pts" % GameManager.PENALTY_EXPIRED_ORDER, Color(1.0, 0.34, 0.3, 1.0))
 
@@ -322,6 +338,8 @@ func _on_delivery_failed(reason: String) -> void:
 		_show_toast("%s (Modo Zen: sin penalización)" % reason, Color(0.95, 0.78, 0.32, 1.0))
 	elif GameManager.current_mode == GameManager.GameMode.SURVIVAL:
 		_show_toast("%s (-1 ♥ • %d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
+	elif GameManager.is_career_mode():
+		_show_toast("%s (-$8)" % reason, Color(1.0, 0.38, 0.28, 1.0))
 	else:
 		_show_toast("%s (%d pts)" % [reason, GameManager.PENALTY_WRONG_DELIVERY], Color(1.0, 0.38, 0.28, 1.0))
 
@@ -332,25 +350,42 @@ func _on_food_burnt(_world_pos: Vector3) -> void:
 
 func _on_shift_ended(summary: Dictionary) -> void:
 	_set_paused(false)
-	var final_score: int = int(summary["score"])
-	var stars: int = 0
-	if final_score >= 900:
-		stars = 3
-	elif final_score >= 500:
-		stars = 2
-	elif final_score >= 200:
-		stars = 1
-
-	stars_label.text = "★".repeat(stars) + "☆".repeat(3 - stars)
 	delivered_value.text = "%d" % int(summary["orders_delivered"])
 	missed_value.text = "%d" % int(summary["orders_missed"])
 	burnt_value.text = "%d" % int(summary["items_burnt"])
-	var lvl_name: String = String(summary.get("level_name", "Cocina"))
-	var mode_name: String = String(summary.get("mode_name", "Clásico"))
-	var streak_best: int = int(summary.get("best_combo", 0))
-	var extra_wave: String = ("  •  Oleada %d" % int(summary.get("wave_reached", 1))) if GameManager.current_mode == GameManager.GameMode.SURVIVAL else ""
-	best_score_label.text = "Récord %s (%s): %d PTS  •  Racha x%d%s" % [mode_name, lvl_name, int(summary["best_score"]), streak_best, extra_wave]
-	final_score_label.text = "PUNTAJE FINAL: %d PTS" % final_score
+
+	if bool(summary.get("is_career", false)):
+		var quota_met: bool = bool(summary.get("career_quota_met", false))
+		var day_num: int = int(summary.get("career_day", 1))
+		var quota: int = int(summary.get("career_quota", 4))
+		var earned: int = int(summary.get("career_day_earned", 0))
+		var bonus: int = int(summary.get("career_quota_bonus", 0))
+		var total_cash: int = int(summary.get("career_cash_total", 0))
+		var pct: int = int(summary.get("career_progress_pct", 0))
+		var rank: String = String(summary.get("career_rank", "Puesto Callejero"))
+		var stars: int = 3 if (quota_met and int(summary["orders_missed"]) == 0) else (2 if quota_met else 1)
+		stars_label.text = "★".repeat(stars) + "☆".repeat(3 - stars)
+		var meta_txt: String = ("¡Día %d superado! Bono +$%d" % [day_num, bonus]) if quota_met else ("Meta %d/%d no alcanzada (conservas tus ganancias)" % [int(summary["orders_delivered"]), quota])
+		best_score_label.text = "%s\nAvance Carrera: %d%% (%s)  •  Caja total: $%d" % [meta_txt, pct, rank, total_cash]
+		final_score_label.text = "GANADO HOY: +$%d" % (earned + bonus)
+		retry_button.text = "★  TIENDA / SIGUIENTE DÍA"
+	else:
+		var final_score: int = int(summary["score"])
+		var stars: int = 0
+		if final_score >= 900:
+			stars = 3
+		elif final_score >= 500:
+			stars = 2
+		elif final_score >= 200:
+			stars = 1
+		stars_label.text = "★".repeat(stars) + "☆".repeat(3 - stars)
+		var lvl_name: String = String(summary.get("level_name", "Cocina"))
+		var mode_name: String = String(summary.get("mode_name", "Clásico"))
+		var streak_best: int = int(summary.get("best_combo", 0))
+		var extra_wave: String = ("  •  Oleada %d" % int(summary.get("wave_reached", 1))) if GameManager.current_mode == GameManager.GameMode.SURVIVAL else ""
+		best_score_label.text = "Récord %s (%s): %d PTS  •  Racha x%d%s" % [mode_name, lvl_name, int(summary["best_score"]), streak_best, extra_wave]
+		final_score_label.text = "PUNTAJE FINAL: %d PTS" % final_score
+		retry_button.text = "↻  REINTENTAR"
 
 	end_shift_overlay.visible = true
 	retry_button.grab_focus()
@@ -359,6 +394,10 @@ func _on_shift_ended(summary: Dictionary) -> void:
 func _on_retry_pressed() -> void:
 	_play_ui_click()
 	_is_paused = false
+	if GameManager.is_career_mode() and end_shift_overlay.visible:
+		GameManager.open_career_hub_on_menu = true
+		GameManager.go_to_main_menu()
+		return
 	GameManager.restart_shift()
 
 

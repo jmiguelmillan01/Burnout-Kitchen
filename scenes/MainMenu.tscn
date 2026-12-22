@@ -462,22 +462,48 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_board")
 
 [node name="BoardVBox" type="VBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard"]
 layout_mode = 2
-theme_override_constants/separation = 11
+theme_override_constants/separation = 9
+
+[node name="CareerButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.99, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.34, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_green_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_green_hover")
+text = "★  MODO CARRERA"
+
+[node name="CareerSummaryPill" type="PanelContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_step_pill")
+
+[node name="CareerSummaryLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/CareerSummaryPill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.38, 0.14, 1)
+theme_override_font_sizes/font_size = 13
+text = "Día 1  •  Avance: 0%  •  $0  (Puesto Callejero)"
+horizontal_alignment = 1
 
 [node name="PlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 62)
+custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.99, 0.95, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.32, 0.09, 0.02, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 23
 theme_override_styles/normal = SubResource("StyleBoxFlat_play_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_play_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_play_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_play_hover")
-text = "▶   JUGAR"
+text = "▶  PARTIDA RÁPIDA"
 
 [node name="QuickSummaryPill" type="PanelContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 layout_mode = 2
@@ -486,30 +512,36 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_step_pill")
 [node name="QuickSummaryLabel" type="Label" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/QuickSummaryPill"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.38, 0.21, 0.09, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 text = "1. Food Truck  •  Clásico  •  Normal"
 horizontal_alignment = 1
 
-[node name="HowToPlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="UtilityRow" type="HBoxContainer" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HowToPlayButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/UtilityRow"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
 theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
 theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
 text = "CÓMO JUGAR"
 
-[node name="OptionsButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 48)
+[node name="OptionsButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox/UtilityRow"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.26, 0.14, 0.06, 1)
 theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
 theme_override_colors/font_focus_color = Color(0.26, 0.14, 0.06, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -517,12 +549,12 @@ theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
 text = "OPCIONES"
 
 [node name="QuitButton" type="Button" parent="MenuCanvas/Root/LeftColumn/MenuBoard/BoardVBox"]
-custom_minimum_size = Vector2(0, 44)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.16, 0.08, 1)
 theme_override_colors/font_hover_color = Color(0.2, 0.08, 0.04, 1)
 theme_override_colors/font_focus_color = Color(0.36, 0.16, 0.08, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
@@ -536,14 +568,14 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_top = -34.0
-offset_right = 520.0
+offset_right = 560.0
 offset_bottom = -10.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.96, 0.88, 0.92)
 theme_override_colors/font_outline_color = Color(0.15, 0.08, 0.04, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 14
-text = "v2.1  •  Burnout Kitchen (5 Modos • 4 Niveles • 11 Recetas)"
+text = "v2.2  •  Burnout Kitchen (Modo Carrera + 5 Modos Arcade)"
 
 [node name="MuteButton" type="Button" parent="MenuCanvas/Root"]
 layout_mode = 1
@@ -564,6 +596,141 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_mute_btn")
 theme_override_styles/hover = SubResource("StyleBoxFlat_mute_btn")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_mute_btn")
 text = "Sonido ON"
+
+[node name="CareerHubOverlay" type="ColorRect" parent="MenuCanvas/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.04, 0.03, 0.78)
+
+[node name="Center" type="CenterContainer" parent="MenuCanvas/Root/CareerHubOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center"]
+custom_minimum_size = Vector2(920, 610)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.86, 0.24, 0.14, 1)
+theme_override_colors/font_outline_color = Color(1, 0.98, 0.94, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 28
+text = "MI NEGOCIO  —  DÍA 1  (Puesto Callejero)"
+
+[node name="CashPill" type="PanelContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_step_pill")
+
+[node name="CashLabel" type="Label" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/HeaderRow/CashPill"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.48, 0.18, 1)
+theme_override_font_sizes/font_size = 20
+text = "Caja: $0  •  Vendidos: 0"
+
+[node name="ProgressBox" type="PanelContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_step_pill")
+
+[node name="ProgVBox" type="VBoxContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ProgressBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ProgressLabel" type="Label" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ProgressBox/ProgVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.32, 0.18, 0.08, 1)
+theme_override_font_sizes/font_size = 15
+text = "Avance de Campaña: 0%  (0 / 14 expansiones y mejoras)"
+
+[node name="ProgressBar" type="ProgressBar" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ProgressBox/ProgVBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="ShopHint" type="Label" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.24, 0.1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Invierte tus ganancias para instalar nuevas estaciones en tu cocina y desbloquear las 11 recetas:"
+
+[node name="ShopScroll" type="ScrollContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 320)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ShopGrid" type="GridContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/ShopScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="CareerActionsRow" type="HBoxContainer" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackCareerBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/CareerActionsRow"]
+custom_minimum_size = Vector2(140, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.09, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.28, 0.16, 0.08, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
+text = "← VOLVER"
+
+[node name="ResetCareerBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/CareerActionsRow"]
+custom_minimum_size = Vector2(175, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.18, 0.12, 1)
+theme_override_colors/font_hover_color = Color(0.5, 0.1, 0.06, 1)
+theme_override_colors/font_focus_color = Color(0.68, 0.18, 0.12, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_sec_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sec_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sec_pressed")
+theme_override_styles/focus = SubResource("StyleBoxFlat_sec_hover")
+text = "Reiniciar Carrera"
+
+[node name="StartCareerDayBtn" type="Button" parent="MenuCanvas/Root/CareerHubOverlay/Center/Card/VBox/CareerActionsRow"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.99, 0.95, 1)
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.36, 0.14, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 21
+theme_override_styles/normal = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_green_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_green_btn")
+theme_override_styles/focus = SubResource("StyleBoxFlat_green_hover")
+text = "▶  ABRIR DÍA 1 (Meta: 4 pedidos)"
 
 [node name="PlaySetupOverlay" type="ColorRect" parent="MenuCanvas/Root"]
 visible = false

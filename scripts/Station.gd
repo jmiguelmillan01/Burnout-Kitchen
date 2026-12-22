@@ -475,9 +475,9 @@ func _handle_chopping_action(player: Player) -> bool:
 	if current_item == null:
 		return false
 
-	# Si está crudo en la tabla, cada clic lo pica (+34%, 3 clics = listo!)
+	# Si está crudo en la tabla, cada clic lo pica (3 clics normal / 2 clics con Cuchillo de Maestro)
 	if current_item.cook_state == FoodItem.CookState.RAW and current_item.can_be_chopped():
-		current_item.chop_progress = minf(1.0, current_item.chop_progress + 0.34)
+		current_item.chop_progress = minf(1.0, current_item.chop_progress + GameManager.get_effective_chop_step())
 		GameManager.play_sfx("chop")
 		_play_station_bounce()
 		current_item.play_pop_tween()
@@ -581,7 +581,7 @@ func _handle_brew_station(player: Player, _result_type: FoodItem.ItemType, durat
 
 
 func _process_brewing(delta: float) -> void:
-	_brew_progress += delta * GameManager.cook_speed_multiplier
+	_brew_progress += delta * GameManager.get_effective_cook_speed()
 	var ratio: float = clampf(_brew_progress / _brew_duration, 0.0, 1.0)
 	var is_coffee: bool = station_type == StationType.COFFEE_MACHINE
 	_update_bar(ratio, Color(0.45, 0.85, 0.95, 1.0), "Preparando..." if is_coffee else "Licuando...")
@@ -662,7 +662,8 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 			_smoke_material.albedo_color = Color(0.1, 0.1, 0.1, 0.8)
 		return
 
-	var step: float = delta * GameManager.cook_speed_multiplier
+	var step: float = delta * GameManager.get_effective_cook_speed()
+	var eff_burn_t: float = burn_t + GameManager.get_effective_burn_bonus()
 	if GameManager.current_mode == GameManager.GameMode.ZEN and current_item.cook_progress >= cook_t:
 		current_item.cook_progress = cook_t + 0.05
 	else:
@@ -677,7 +678,7 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 		if _smoke_material != null:
 			_smoke_material.albedo_color = Color(0.92, 0.92, 0.92, 0.45)
 
-	elif progress < burn_t:
+	elif progress < eff_burn_t:
 		# Transformar al estado cocido justo al superar cook_t
 		var just_finished: bool = false
 		if is_fryer and current_item.item_type == FoodItem.ItemType.POTATO:
@@ -705,7 +706,7 @@ func _process_timed_cooking(delta: float, cook_t: float, burn_t: float, label_co
 			status_label.modulate = Color(0.4, 1.0, 0.48, 1.0)
 			return
 
-		var burn_ratio: float = clampf((progress - cook_t) / (burn_t - cook_t), 0.0, 1.0)
+		var burn_ratio: float = clampf((progress - cook_t) / (eff_burn_t - cook_t), 0.0, 1.0)
 		_blink_accum += delta * (7.0 + burn_ratio * 10.0)
 		var flash_on: bool = sin(_blink_accum) > 0.0
 		var warn_color: Color = Color(1.0, 0.22, 0.15, 1.0) if flash_on else Color(1.0, 0.72, 0.15, 1.0)

@@ -76,8 +76,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = _dash_dir.x * dash_speed
 		velocity.z = _dash_dir.z * dash_speed
 	else:
-		var target_vx: float = move_dir.x * move_speed
-		var target_vz: float = move_dir.z * move_speed
+		var eff_speed: float = move_speed * GameManager.get_effective_move_speed_mult()
+		var target_vx: float = move_dir.x * eff_speed
+		var target_vz: float = move_dir.z * eff_speed
 		velocity.x = move_toward(velocity.x, target_vx, acceleration * delta)
 		velocity.z = move_toward(velocity.z, target_vz, acceleration * delta)
 
@@ -129,7 +130,7 @@ func _trigger_dash() -> void:
 		dir.y = 0.0
 	_dash_dir = dir.normalized()
 	_dash_timer = dash_duration
-	_dash_cooldown_timer = dash_cooldown
+	_dash_cooldown_timer = dash_cooldown * GameManager.get_effective_dash_cooldown_mult()
 	GameManager.play_sfx("dash")
 	visuals.scale = Vector3(0.84, 0.92, 1.24)
 	var tw: Tween = create_tween()

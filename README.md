@@ -37,6 +37,14 @@ No necesitas tener Godot instalado para jugar:
 
 ## 🎮 Modos de Juego
 
+### ★ Modo Carrera *(Tu Negocio — 0% a 100%)*
+Empieza desde cero el **Día 1** con una cocina humilde (1 sola Plancha y solo **Hamburguesas Clásicas**). Cumple metas diarias de ventas, gana dinero (`$`) con cada entrega y racha, y visita la **Tienda de Expansión** entre días para comprar e instalar físicamente en tu cocina:
+- **10 expansiones de menú y estaciones** (*Refrescos, Queso, 2ª Plancha, Tabla de Picar + Verduras, Freidora, Hot Dog, Cafetera Espresso, Horno de Pizza, Pepperoni y Malteadas*).
+- **4 mejoras permanentes de chef y cocina** (*Zapatillas Turbo, Cuchillo de Maestro, Fuego de Precisión y Estrella Michelin & VIP*).
+- Seguimiento de **porcentaje de avance (`0% → 100%`)**, rangos de reputación (*Puesto Callejero → Imperio Burnout*) y guardado automático.
+
+### ▶ Partida Rápida *(5 Modos Arcade)*
+
 | Modo | Reglas |
 | :--- | :--- |
 | **★ Clásico** | Turno de `2:00` min para sumar el mayor puntaje, lograr hasta 3 estrellas y batir tu récord. |

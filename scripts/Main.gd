@@ -29,6 +29,7 @@ const SFX_STREAMS: Dictionary = {
 	"chop": preload("res://assets/audio/chop.wav"),
 }
 const MUSIC_STREAM: AudioStream = preload("res://assets/audio/music_kitchen.wav")
+const STATION_SCENE: PackedScene = preload("res://scenes/Station.tscn")
 
 var _camera_mode: CameraMode = CameraMode.FRONT_BISTRO
 var _camera_zoom: float = 1.0
@@ -56,7 +57,10 @@ func _ready() -> void:
 		if child is Station:
 			_stations.append(child as Station)
 
-	_apply_level_layout(GameManager.current_level)
+	if GameManager.is_career_mode():
+		_apply_career_layout()
+	else:
+		_apply_level_layout(GameManager.current_level)
 
 	for i: int in range(8):
 		var asp: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -85,10 +89,73 @@ func _ready() -> void:
 	GameManager.delivery_celebrated.connect(_spawn_delivery_confetti)
 
 	GameManager.start_shift()
-	var m_info: Dictionary = GameManager.get_mode_info()
-	hud.show_camera_toast("%s %s  •  %s" % [String(m_info["icon"]), String(m_info["name"]), String(GameManager.get_level_info()["name"])])
+	if GameManager.is_career_mode():
+		hud.show_camera_toast("★ Día %d (%d%%)  •  %s" % [GameManager.career_day, GameManager.get_career_progress_percent(), GameManager.get_career_rank_title()])
+	else:
+		var m_info: Dictionary = GameManager.get_mode_info()
+		hud.show_camera_toast("%s %s  •  %s" % [String(m_info["icon"]), String(m_info["name"]), String(GameManager.get_level_info()["name"])])
 	if GameManager.music_enabled:
 		_music_player.play()
+
+
+func _apply_career_layout() -> void:
+	# En Modo Carrera empiezas desde cero: solo 1 Plancha, Carne, Pan, Platos, Entrega y Basura.
+	# Cada expansión comprada aparece físicamente en un mesón accesible (cero esquinas obligatorias).
+	var starter_nodes: Array[String] = [
+		"Grill_1", "DeliveryWindow", "DispenserMeat", "DispenserBun", "DispenserPlate", "TrashBin"
+	]
+	for st: Station in _stations:
+		if not starter_nodes.has(st.name):
+			st.set_station_type(Station.StationType.COUNTER)
+
+	# Isla central de preparación (2 mesones centrales: Izquierdo siempre libre, Derecho = Pepperoni al desbloquear)
+	var island_l: Station = STATION_SCENE.instantiate() as Station
+	island_l.name = "Island_Prep"
+	island_l.position = Vector3(-0.5, 0.0, -0.35)
+	stations_root.add_child(island_l)
+	island_l.set_station_type(Station.StationType.COUNTER)
+	_stations.append(island_l)
+
+	var island_r: Station = STATION_SCENE.instantiate() as Station
+	island_r.name = "Island_Right"
+	island_r.position = Vector3(0.5, 0.0, -0.35)
+	stations_root.add_child(island_r)
+	island_r.set_station_type(
+		Station.StationType.DISPENSER_PEPPERONI if GameManager.has_career_upgrade("pepperoni") else Station.StationType.COUNTER
+	)
+	_stations.append(island_r)
+
+	player.position = Vector3(0.0, 0.0, 1.05)
+
+	var unlocks_map: Dictionary = {}
+	if GameManager.has_career_upgrade("soda"):
+		unlocks_map["DispenserSoda"] = Station.StationType.DISPENSER_SODA
+	if GameManager.has_career_upgrade("cheese"):
+		unlocks_map["DispenserCheese"] = Station.StationType.DISPENSER_CHEESE
+	if GameManager.has_career_upgrade("grill2"):
+		unlocks_map["Grill_2"] = Station.StationType.GRILL
+	if GameManager.has_career_upgrade("veggies"):
+		unlocks_map["Counter_T4"] = Station.StationType.CHOPPING_BOARD
+		unlocks_map["Counter_B3"] = Station.StationType.DISPENSER_LETTUCE
+		unlocks_map["Counter_B4"] = Station.StationType.DISPENSER_TOMATO
+	if GameManager.has_career_upgrade("fryer"):
+		unlocks_map["Counter_T3"] = Station.StationType.FRYER
+		unlocks_map["Counter_B5"] = Station.StationType.DISPENSER_POTATO
+	if GameManager.has_career_upgrade("hotdog"):
+		unlocks_map["Counter_B1"] = Station.StationType.DISPENSER_SAUSAGE
+		unlocks_map["Counter_B2"] = Station.StationType.DISPENSER_HOTDOG_BUN
+	if GameManager.has_career_upgrade("coffee"):
+		unlocks_map["Counter_R3"] = Station.StationType.COFFEE_MACHINE
+	if GameManager.has_career_upgrade("pizza_oven"):
+		unlocks_map["Counter_T5"] = Station.StationType.OVEN
+		unlocks_map["Counter_L4"] = Station.StationType.DISPENSER_DOUGH
+	if GameManager.has_career_upgrade("milkshake"):
+		unlocks_map["Counter_B6"] = Station.StationType.BLENDER
+
+	for node_name: String in unlocks_map.keys():
+		var st: Station = stations_root.get_node_or_null(node_name) as Station
+		if st != null:
+			st.set_station_type(unlocks_map[node_name] as Station.StationType)
 
 
 func _apply_level_layout(level_id: int) -> void:
