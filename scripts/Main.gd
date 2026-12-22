@@ -125,12 +125,11 @@ func _apply_level_layout(level_id: int) -> void:
 				"Counter_B4": Station.StationType.CHOPPING_BOARD,
 			}
 		4:
-			# Nivel 4 — Gran Bistró Caótico (Mix Total + Malteadas + Café + VIP)
+			# Nivel 4 — Gran Bistró Caótico (Mix Total + Malteadas + Café + VIP; ninguna estación clave en esquina)
 			overrides = {
 				"Grill_2": Station.StationType.OVEN,
 				"Counter_T3": Station.StationType.FRYER,
 				"Counter_T4": Station.StationType.CHOPPING_BOARD,
-				"Counter_T7": Station.StationType.BLENDER,
 				"Counter_L4": Station.StationType.DISPENSER_DOUGH,
 				"DispenserSoda": Station.StationType.COFFEE_MACHINE,
 				"Counter_R3": Station.StationType.DISPENSER_PEPPERONI,
@@ -139,7 +138,7 @@ func _apply_level_layout(level_id: int) -> void:
 				"Counter_B3": Station.StationType.DISPENSER_LETTUCE,
 				"Counter_B4": Station.StationType.DISPENSER_TOMATO,
 				"Counter_B5": Station.StationType.DISPENSER_POTATO,
-				"Counter_B6": Station.StationType.CHOPPING_BOARD,
+				"Counter_B6": Station.StationType.BLENDER,
 			}
 
 	for node_name: String in overrides.keys():

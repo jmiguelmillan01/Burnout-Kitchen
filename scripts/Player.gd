@@ -189,35 +189,34 @@ func _get_camera_relative_dir(input_vec: Vector2) -> Vector3:
 
 
 func _update_station_target() -> void:
-	raycast.force_raycast_update()
-	var next_station: Station = null
-	if raycast.is_colliding():
-		var collider: Object = raycast.get_collider()
-		if collider is Station:
-			next_station = collider as Station
-
-	# Si el rayo fino no toca nada, elegir la estación más cercana en un cono frontal (mucho más intuitivo)
-	if next_station == null:
-		var forward: Vector3 = -global_transform.basis.z
-		forward.y = 0.0
+	# Selección inteligente estilo Overcooked: prioriza la estación a la que miras directamente,
+	# permitiendo alcanzar también las 4 esquinas sin que las estaciones vecinas bloqueen el rayo.
+	var forward: Vector3 = -global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.001:
+		forward = Vector3(0.0, 0.0, -1.0)
+	else:
 		forward = forward.normalized()
-		var best_score: float = 999.0
-		for node: Node in get_tree().get_nodes_in_group("stations"):
-			if not (node is Station):
-				continue
-			var st: Station = node as Station
-			var to_st: Vector3 = st.global_position - global_position
-			to_st.y = 0.0
-			var dist: float = to_st.length()
-			if dist > 1.38 or dist < 0.05:
-				continue
-			var alignment: float = forward.dot(to_st / dist)
-			if alignment < 0.32:
-				continue
-			var score: float = dist - alignment * 0.45
-			if score < best_score:
-				best_score = score
-				next_station = st
+
+	var next_station: Station = null
+	var best_score: float = 999.0
+	for node: Node in get_tree().get_nodes_in_group("stations"):
+		if not (node is Station):
+			continue
+		var st: Station = node as Station
+		var to_st: Vector3 = st.global_position - global_position
+		to_st.y = 0.0
+		var dist: float = to_st.length()
+		if dist > 1.55 or dist < 0.05:
+			continue
+		var alignment: float = forward.dot(to_st / dist)
+		if alignment < 0.42:
+			continue
+		var direct_bonus: float = 0.35 if alignment >= 0.92 else 0.0
+		var score: float = dist - alignment * 1.15 - direct_bonus
+		if score < best_score:
+			best_score = score
+			next_station = st
 
 	_set_targeted_station(next_station)
 	if is_instance_valid(targeted_station):
